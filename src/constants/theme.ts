@@ -1,65 +1,109 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
- */
-
-import '@/global.css';
-
-import { Platform } from 'react-native';
-
-export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+export const colors = {
+  primary: "#1A6B5C",
+  primaryDark: "#145549",
+  primaryLight: "#E8F4F1",
+  accent: "#D97706",
+  secondary: "#8B5E3C",
+  success: "#2D8A5E",
+  danger: "#C0392B",
+  warning: "#D97706",
+  dark: "#1C2B28",
+  gray: "#6B7B78",
+  lightGray: "#95A5A2",
+  background: "#F4F7F6",
+  white: "#ffffff",
+  border: "#DDE5E3",
+  muted: {
+    200: "#E8EDEB",
+    400: "#B0BDB9",
+    600: "#6B7B78",
   },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
-} as const;
+};
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
+};
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
+export const typography = {
+  h1: { fontFamily: "Cairo_700Bold", fontSize: 28, color: colors.dark },
+  h2: { fontFamily: "Cairo_700Bold", fontSize: 24, color: colors.dark },
+  h3: { fontFamily: "Cairo_700Bold", fontSize: 20, color: colors.dark },
+  h4: { fontFamily: "Cairo_700Bold", fontSize: 18, color: colors.dark },
+  body: { fontFamily: "Cairo_400Regular", fontSize: 16, color: colors.dark },
+  caption: {
+    fontFamily: "Cairo_400Regular",
+    fontSize: 12,
+    color: colors.gray,
   },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
+};
+
+export const getTypography = (isRTL: boolean) => ({
+  h1: {
+    fontFamily: isRTL ? "Cairo_700Bold" : "Inter_700Bold",
+    fontSize: 28,
+    color: colors.dark,
   },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
+  h2: {
+    fontFamily: isRTL ? "Cairo_700Bold" : "Inter_700Bold",
+    fontSize: 24,
+    color: colors.dark,
+  },
+  h3: {
+    fontFamily: isRTL ? "Cairo_700Bold" : "Inter_700Bold",
+    fontSize: 20,
+    color: colors.dark,
+  },
+  h4: {
+    fontFamily: isRTL ? "Cairo_700Bold" : "Inter_700Bold",
+    fontSize: 18,
+    color: colors.dark,
+  },
+  body: {
+    fontFamily: isRTL ? "Cairo_400Regular" : "Inter_400Regular",
+    fontSize: 16,
+    color: colors.dark,
+  },
+  caption: {
+    fontFamily: isRTL ? "Cairo_400Regular" : "Inter_400Regular",
+    fontSize: 12,
+    color: colors.gray,
   },
 });
 
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
-} as const;
+export const shadows = {
+  small: {
+    shadowColor: "#1C2B28",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  medium: {
+    shadowColor: "#1C2B28",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  large: {
+    shadowColor: "#1C2B28",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+};
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const borderRadius = {
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  round: 999,
+};
