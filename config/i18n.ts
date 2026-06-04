@@ -82,8 +82,7 @@ export const translations = {
     delete_customer_error: "حدث خطأ أثناء حذف العميل",
     delete_customer_confirm:
       'هل أنت متأكد من حذف "{name}"؟\n\nسيتم حذف جميع معاملاته بشكل دائم.',
-    delete_transaction_confirm:
-      "هل أنت متأكد من حذف {type} بقيمة {amount}؟",
+    delete_transaction_confirm: "هل أنت متأكد من حذف {type} بقيمة {amount}؟",
     customer_not_found_message: "العميل غير موجود",
 
     // Add transaction form
@@ -112,8 +111,7 @@ export const translations = {
     install_whatsapp: "تثبيت واتساب",
     share_error: "حدث خطأ أثناء محاولة المشاركة",
     copied: "تم النسخ",
-    copied_message:
-      "تم نسخ كشف الحساب. يمكنك لصقه في واتساب أو أي تطبيق آخر.",
+    copied_message: "تم نسخ كشف الحساب. يمكنك لصقه في واتساب أو أي تطبيق آخر.",
     open_whatsapp: "فتح واتساب",
     copy_error: "حدث خطأ أثناء النسخ",
 
@@ -130,6 +128,11 @@ export const translations = {
     show_details: "عرض التفاصيل",
     hide_details: "إخفاء التفاصيل",
     swipe_to_delete_hint: "اسحب لليسار للحذف",
+    share_via_whatsapp: "مشاركة عبر واتساب",
+    share_via_other_apps: "مشاركة عبر تطبيقات أخرى",
+    other_apps: "تطبيقات أخرى",
+    share_success: "تمت المشاركة بنجاح",
+    statement_for: "كشف حساب لـ",
 
     // Dashboard
     net_balance: "صافي المبالغ المستحقة",
@@ -223,7 +226,8 @@ export const translations = {
     save_transaction_error: "An error occurred while saving the transaction",
     load_customer_error: "An error occurred while loading customer data",
     delete_transaction_success: "Transaction deleted successfully",
-    delete_transaction_error: "An error occurred while deleting the transaction",
+    delete_transaction_error:
+      "An error occurred while deleting the transaction",
     delete_customer_success: "Customer deleted successfully",
     delete_customer_error: "An error occurred while deleting the customer",
     delete_customer_confirm:
@@ -276,6 +280,11 @@ export const translations = {
     show_details: "Show Details",
     hide_details: "Hide Details",
     swipe_to_delete_hint: "Swipe to delete",
+    share_via_whatsapp: "Share via WhatsApp",
+    share_via_other_apps: "Share via other apps",
+    other_apps: "Other Apps",
+    share_success: "Statement shared successfully",
+    statement_for: "Statement for",
 
     // Dashboard
     net_balance: "Net Balance",

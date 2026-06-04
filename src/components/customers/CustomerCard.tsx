@@ -3,11 +3,11 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useCurrency } from "../../../context/CurrencyContext";
 import { useLanguage } from "../../../context/LanguageContext";
 import {
-    borderRadius,
-    colors,
-    shadows,
-    spacing,
-    typography,
+  borderRadius,
+  colors,
+  shadows,
+  spacing,
+  typography,
 } from "../../constants/theme";
 
 interface CustomerCardProps {

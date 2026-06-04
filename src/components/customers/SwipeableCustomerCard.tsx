@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { RectButton } from "react-native-gesture-handler";
-import Swipeable from "react-native-gesture-handler/Swipeable";
+import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { useLanguage } from "../../../context/LanguageContext";
 import { colors, spacing } from "../../constants/theme";
 import { CustomerCard } from "./CustomerCard";
@@ -24,8 +24,8 @@ export const SwipeableCustomerCard: React.FC<SwipeableCustomerCardProps> = ({
   onDelete,
   showBalance = true,
 }) => {
-  const { t, isRTL } = useLanguage();
-  const swipeableRef = useRef<Swipeable>(null);
+  const { t } = useLanguage();
+  const swipeableRef = useRef<any>(null);
 
   const handleDelete = () => {
     swipeableRef.current?.close();
@@ -42,15 +42,12 @@ export const SwipeableCustomerCard: React.FC<SwipeableCustomerCardProps> = ({
   );
 
   return (
-    <Swipeable
+    <ReanimatedSwipeable
       ref={swipeableRef}
-      renderRightActions={isRTL ? undefined : renderDeleteAction}
-      renderLeftActions={isRTL ? renderDeleteAction : undefined}
-      overshootRight={false}
-      overshootLeft={false}
+      renderLeftActions={() => renderDeleteAction()}
       friction={2}
-      rightThreshold={40}
       leftThreshold={40}
+      overshootLeft={false}
     >
       <CustomerCard
         id={id}
@@ -59,25 +56,25 @@ export const SwipeableCustomerCard: React.FC<SwipeableCustomerCardProps> = ({
         onPress={onPress}
         showBalance={showBalance}
       />
-    </Swipeable>
+    </ReanimatedSwipeable>
   );
 };
 
 const styles = StyleSheet.create({
   deleteAction: {
-    backgroundColor: colors.danger,
-    justifyContent: "center",
-    alignItems: "center",
     width: 80,
     marginBottom: spacing.sm,
     borderRadius: 12,
-    marginStart: spacing.xs,
+    backgroundColor: colors.danger,
+    justifyContent: "center",
+    alignItems: "center",
+    marginEnd: spacing.sm,
   },
   deleteContent: {
     flex: 1,
+    width: "100%",
     justifyContent: "center",
     alignItems: "center",
-    width: "100%",
   },
   deleteText: {
     color: colors.white,

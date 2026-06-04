@@ -3,22 +3,22 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import {
-    Alert,
-    FlatList,
-    RefreshControl,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-    useWindowDimensions,
+  Alert,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
 } from "react-native";
 import { useCurrency } from "../../../../context/CurrencyContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { useToast } from "../../../../context/ToastContext";
 import {
-    CustomerSummary,
-    deleteCustomer,
-    getLedgerData,
+  CustomerSummary,
+  deleteCustomer,
+  getLedgerData,
 } from "../../../../services/ledgerService";
 import { Card } from "../../../components/common/Card";
 import { EmptyState } from "../../../components/common/EmptyState";
@@ -41,6 +41,7 @@ export default function LedgerScreen() {
     [],
   );
   const [refreshing, setRefreshing] = useState(false);
+  const [listKey, setListKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<
@@ -52,6 +53,9 @@ export default function LedgerScreen() {
       const data = await getLedgerData(db);
       setCustomers(data);
       applyFilters(data, searchQuery, selectedFilter);
+
+      // 🔥 force remount of FlatList items
+      setListKey((prev) => prev + 1);
     } catch (error) {
       console.error("Error loading ledger data:", error);
     } finally {
@@ -305,6 +309,7 @@ export default function LedgerScreen() {
   return (
     <View style={styles.container}>
       <FlatList
+        key={listKey}
         data={filteredCustomers}
         keyExtractor={(item) => item.id.toString()}
         renderItem={renderItem}
@@ -397,12 +402,11 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   filtersContainer: {
-    paddingHorizontal: spacing.md,
     marginBottom: spacing.sm,
   },
   filtersRow: {
     flexDirection: "row",
-    gap: spacing.sm,
+    justifyContent: "space-between",
   },
   filterButton: {
     flexDirection: "column",

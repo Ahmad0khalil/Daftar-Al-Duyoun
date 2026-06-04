@@ -1,4 +1,3 @@
-// services/ledgerService.ts
 import { SQLiteDatabase } from "expo-sqlite";
 
 export type CustomerSummary = {
@@ -26,7 +25,7 @@ export type Transaction = {
   date?: string;
 };
 
-// Get all customers with their balances
+// Get all customers with their balances (excluding soft-deleted customers)
 export const getLedgerData = async (
   db: SQLiteDatabase,
 ): Promise<CustomerSummary[]> => {
@@ -37,7 +36,8 @@ export const getLedgerData = async (
         c.name, 
         COALESCE(SUM(t.amount), 0) as balance
       FROM customers c
-      LEFT JOIN transactions t ON c.id = t.customer_id
+      LEFT JOIN transactions t ON c.id = t.customer_id AND t.deleted_at IS NULL
+      WHERE c.deleted_at IS NULL
       GROUP BY c.id, c.name
       ORDER BY c.name ASC
     `;
@@ -50,7 +50,7 @@ export const getLedgerData = async (
   }
 };
 
-// Get customer details with transaction history
+// Get customer details with transaction history (excluding soft-deleted)
 export const getCustomerDetails = async (
   db: SQLiteDatabase,
   customerId: number,
@@ -71,8 +71,8 @@ export const getCustomerDetails = async (
         COALESCE(SUM(CASE WHEN t.type = 'debt' THEN t.amount ELSE 0 END), 0) as total_debts,
         COALESCE(SUM(CASE WHEN t.type = 'payment' THEN ABS(t.amount) ELSE 0 END), 0) as total_payments
       FROM customers c
-      LEFT JOIN transactions t ON c.id = t.customer_id
-      WHERE c.id = ?
+      LEFT JOIN transactions t ON c.id = t.customer_id AND t.deleted_at IS NULL
+      WHERE c.id = ? AND c.deleted_at IS NULL
       GROUP BY c.id, c.name
       `,
       [customerId],
@@ -90,7 +90,7 @@ export const getCustomerDetails = async (
         amount,
         created_at
       FROM transactions
-      WHERE customer_id = ?
+      WHERE customer_id = ? AND deleted_at IS NULL
       ORDER BY created_at DESC
       `,
       [customerId],
@@ -99,7 +99,8 @@ export const getCustomerDetails = async (
     const formattedTransactions = transactions.map((transaction) => ({
       ...transaction,
       formatted_date: formatDate(transaction.created_at),
-      amount: Math.abs(transaction.amount),
+      created_at: transaction.created_at,
+      amount: transaction.amount,
     }));
 
     return {
@@ -142,13 +143,17 @@ export const addCustomerTransaction = async (
   }
 };
 
-// Delete a single transaction
+// Soft delete a single transaction
 export const deleteTransaction = async (
   db: SQLiteDatabase,
   transactionId: number,
 ) => {
   try {
-    await db.runAsync("DELETE FROM transactions WHERE id = ?", [transactionId]);
+    const now = Math.floor(Date.now() / 1000);
+    await db.runAsync(
+      "UPDATE transactions SET deleted_at = ?, updated_at = ? WHERE id = ?",
+      [now, now, transactionId],
+    );
     return { success: true };
   } catch (error) {
     console.error("Error deleting transaction:", error);
@@ -156,8 +161,49 @@ export const deleteTransaction = async (
   }
 };
 
-// Delete a customer and all their transactions
+// Soft delete a customer and all their transactions
 export const deleteCustomer = async (
+  db: SQLiteDatabase,
+  customerId: number,
+) => {
+  try {
+    const now = Math.floor(Date.now() / 1000);
+
+    await db.withExclusiveTransactionAsync(async () => {
+      // Soft delete all transactions of this customer
+      await db.runAsync(
+        "UPDATE transactions SET deleted_at = ?, updated_at = ? WHERE customer_id = ? AND deleted_at IS NULL",
+        [now, now, customerId],
+      );
+      // Soft delete the customer
+      await db.runAsync(
+        "UPDATE customers SET deleted_at = ?, updated_at = ? WHERE id = ?",
+        [now, now, customerId],
+      );
+    });
+    return { success: true };
+  } catch (error) {
+    console.error("Error deleting customer:", error);
+    throw error;
+  }
+};
+
+// Permanently delete a transaction (hard delete - use with caution)
+export const hardDeleteTransaction = async (
+  db: SQLiteDatabase,
+  transactionId: number,
+) => {
+  try {
+    await db.runAsync("DELETE FROM transactions WHERE id = ?", [transactionId]);
+    return { success: true };
+  } catch (error) {
+    console.error("Error hard deleting transaction:", error);
+    throw error;
+  }
+};
+
+// Permanently delete a customer and their transactions (hard delete - use with caution)
+export const hardDeleteCustomer = async (
   db: SQLiteDatabase,
   customerId: number,
 ) => {
@@ -170,12 +216,82 @@ export const deleteCustomer = async (
     });
     return { success: true };
   } catch (error) {
-    console.error("Error deleting customer:", error);
+    console.error("Error hard deleting customer:", error);
     throw error;
   }
 };
 
-// Search customers by name
+// Restore a soft-deleted customer and their transactions
+export const restoreCustomer = async (
+  db: SQLiteDatabase,
+  customerId: number,
+) => {
+  try {
+    const now = Math.floor(Date.now() / 1000);
+
+    await db.withExclusiveTransactionAsync(async () => {
+      // Restore the customer
+      await db.runAsync(
+        "UPDATE customers SET deleted_at = NULL, updated_at = ? WHERE id = ?",
+        [now, customerId],
+      );
+      // Restore all transactions of this customer
+      await db.runAsync(
+        "UPDATE transactions SET deleted_at = NULL, updated_at = ? WHERE customer_id = ?",
+        [now, customerId],
+      );
+    });
+    return { success: true };
+  } catch (error) {
+    console.error("Error restoring customer:", error);
+    throw error;
+  }
+};
+
+// Restore a soft-deleted transaction
+export const restoreTransaction = async (
+  db: SQLiteDatabase,
+  transactionId: number,
+) => {
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    await db.runAsync(
+      "UPDATE transactions SET deleted_at = NULL, updated_at = ? WHERE id = ?",
+      [now, transactionId],
+    );
+    return { success: true };
+  } catch (error) {
+    console.error("Error restoring transaction:", error);
+    throw error;
+  }
+};
+
+// Get soft-deleted customers (for admin/recovery purposes)
+export const getDeletedCustomers = async (
+  db: SQLiteDatabase,
+): Promise<CustomerSummary[]> => {
+  try {
+    const query = `
+      SELECT 
+        c.id, 
+        c.name, 
+        COALESCE(SUM(t.amount), 0) as balance
+      FROM customers c
+      LEFT JOIN transactions t ON c.id = t.customer_id AND t.deleted_at IS NULL
+      WHERE c.deleted_at IS NOT NULL
+      GROUP BY c.id, c.name
+      ORDER BY c.name ASC
+    `;
+
+    const customers = await db.getAllAsync<CustomerSummary>(query);
+    return customers;
+  } catch (error) {
+    console.error("Error getting deleted customers:", error);
+    throw error;
+  }
+};
+
+// Search customers by name (excluding soft-deleted)
 export const searchCustomers = async (
   db: SQLiteDatabase,
   searchTerm: string,
@@ -187,8 +303,8 @@ export const searchCustomers = async (
         c.name, 
         COALESCE(SUM(t.amount), 0) as balance
       FROM customers c
-      LEFT JOIN transactions t ON c.id = t.customer_id
-      WHERE c.name LIKE ?
+      LEFT JOIN transactions t ON c.id = t.customer_id AND t.deleted_at IS NULL
+      WHERE c.name LIKE ? AND c.deleted_at IS NULL
       GROUP BY c.id, c.name
       ORDER BY c.name ASC
     `;
@@ -205,7 +321,7 @@ export const searchCustomers = async (
 
 const formatDate = (timestamp: number): string => {
   const date = new Date(timestamp * 1000);
-  return date.toLocaleDateString("ar-EG", {
+  return date.toLocaleDateString("en-US", {
     year: "numeric",
     month: "numeric",
     day: "numeric",

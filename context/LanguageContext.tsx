@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { Alert, I18nManager } from "react-native";
+import { I18nManager } from "react-native";
+
 import { Language, LanguageContextType, translations } from "../config/i18n";
 import { storage, STORAGE_KEYS } from "../config/storage";
 
@@ -20,44 +21,53 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
   const loadLanguage = async () => {
     try {
       const saved = await storage.getItem(STORAGE_KEYS.LANGUAGE);
-      if (saved === "en" || saved === "ar") {
-        setLanguageState(saved);
-        updateRTL(saved === "ar");
-      } else {
-        // Default to Arabic
-        await storage.setItem(STORAGE_KEYS.LANGUAGE, "ar");
-        updateRTL(true);
-      }
+
+      const lang = saved === "en" || saved === "ar" ? saved : "ar";
+
+      setLanguageState(lang);
+
+      // ❌ REMOVE THIS:
+      // syncRTL(lang === "ar");
     } catch (error) {
       console.error("Error loading language:", error);
-      // Fallback to default without crashing
       setLanguageState("ar");
-      updateRTL(true);
     } finally {
       setIsReady(true);
     }
   };
 
-  const updateRTL = (isRTL: boolean) => {
-    try {
-      I18nManager.allowRTL(isRTL);
-      I18nManager.forceRTL(isRTL);
-    } catch (error) {
-      console.error("Error setting RTL:", error);
-    }
+  const syncRTL = (shouldBeRTL: boolean) => {
+    const current = I18nManager.isRTL;
+
+    // 🚨 prevent infinite reload loop
+    if (current === shouldBeRTL) return;
+
+    I18nManager.allowRTL(shouldBeRTL);
+    I18nManager.forceRTL(shouldBeRTL);
+
+    // wait a bit before reload
+    // setTimeout(() => {
+    //   Updates.reloadAsync();
+    // }, 300);
   };
 
   const setLanguage = async (lang: Language) => {
     try {
       await storage.setItem(STORAGE_KEYS.LANGUAGE, lang);
-      setLanguageState(lang);
-      updateRTL(lang === "ar");
 
-      // Optional: Show success message
-      // Alert.alert('Success', `Language changed to ${lang === 'ar' ? 'Arabic' : 'English'}`);
+      setLanguageState(lang);
+
+      const shouldBeRTL = lang === "ar";
+      const current = I18nManager.isRTL;
+
+      if (current !== shouldBeRTL) {
+        I18nManager.allowRTL(shouldBeRTL);
+        I18nManager.forceRTL(shouldBeRTL);
+
+        //Updates.reloadAsync(); // only here
+      }
     } catch (error) {
       console.error("Error saving language:", error);
-      Alert.alert("Error", "Failed to save language preference");
     }
   };
 
@@ -65,14 +75,16 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
     return translations[language][key] || translations.en[key] || key;
   };
 
-  if (!isReady) {
-    // Return null or a loading spinner while loading
-    return null;
-  }
+  if (!isReady) return null;
 
   return (
     <LanguageContext.Provider
-      value={{ language, setLanguage, t, isRTL: language === "ar" }}
+      value={{
+        language,
+        setLanguage,
+        t,
+        isRTL: I18nManager.isRTL,
+      }}
     >
       {children}
     </LanguageContext.Provider>

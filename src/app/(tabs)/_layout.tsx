@@ -1,5 +1,6 @@
-// app/(tabs)/_layout.tsx
 import { Ionicons } from "@expo/vector-icons";
+import { StatusBar } from 'react-native';
+
 import { Tabs } from "expo-router";
 import { useLanguage } from "../../../context/LanguageContext";
 import { colors } from "../../constants/theme";
@@ -8,6 +9,8 @@ export default function TabLayout() {
   const { t, isRTL } = useLanguage();
 
   return (
+    <>
+    <StatusBar backgroundColor={colors.primary} barStyle="light-content" />
     <Tabs
       screenOptions={{
         headerStyle: {
@@ -63,5 +66,6 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
+    </>
   );
 }

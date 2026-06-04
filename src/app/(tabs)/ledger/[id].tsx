@@ -1,13 +1,20 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
+import {
+  router,
+  useFocusEffect,
+  useLocalSearchParams,
+  useNavigation,
+} from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import {
   Alert,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from "react-native";
 import { useCurrency } from "../../../../context/CurrencyContext";
@@ -21,7 +28,6 @@ import {
   getCustomerDetails,
 } from "../../../../services/ledgerService";
 import {
-  copyToClipboard,
   formatLedgerForWhatsApp,
   shareViaWhatsApp,
 } from "../../../../utils/whatsappShare";
@@ -29,13 +35,17 @@ import { Card } from "../../../components/common/Card";
 import { EmptyState } from "../../../components/common/EmptyState";
 import { LoadingSpinner } from "../../../components/common/LoadingSpinner";
 import { SafeScreen } from "../../../components/common/SafeScreen";
-import { ShareButton } from "../../../components/common/ShareButton";
 import { CustomerHeader } from "../../../components/customers/CustomerHeader";
 import { FloatingButton } from "../../../components/FloatingButton";
 import { StatCard } from "../../../components/stats/StatCard";
 import { TransactionCard } from "../../../components/transactions/TransactionCard";
 import { TransactionModal } from "../../../components/transactions/TransactionModal";
-import { borderRadius, colors, shadows, spacing } from "../../../constants/theme";
+import {
+  borderRadius,
+  colors,
+  shadows,
+  spacing,
+} from "../../../constants/theme";
 
 export default function CustomerDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -61,6 +71,7 @@ export default function CustomerDetailsScreen() {
 
   const loadCustomerData = async () => {
     try {
+      if (!db) return;
       const data = await getCustomerDetails(db, parseInt(id));
       setCustomer(data);
     } catch (error) {
@@ -166,9 +177,9 @@ export default function CustomerDetailsScreen() {
       transactions: customer.transactions.map((tx) => ({
         id: tx.id,
         date: tx.formatted_date ?? new Date(tx.created_at * 1000).toISOString(),
+        created_at: tx.created_at,
         description:
-          tx.description ||
-          (tx.type === "debt" ? t("debt") : t("payment")),
+          tx.description || (tx.type === "debt" ? t("debt") : t("payment")),
         amount: tx.amount,
         type: tx.type as "debt" | "payment",
       })),
@@ -185,14 +196,23 @@ export default function CustomerDetailsScreen() {
     shareViaWhatsApp(message, language);
   };
 
-  const handleCopyStatement = async () => {
+  const handleGeneralShare = async () => {
+    const result = await db.getAllAsync("SELECT * FROM transactions");
+    console.log(result);
     const shareData = buildShareData();
     if (!shareData) return;
 
     const message = formatLedgerForWhatsApp(shareData, language);
-    const copied = await copyToClipboard(message, language);
-    if (copied) {
-      showToast(t("copied"), "success");
+
+    try {
+      await Share.share({
+        message: message,
+        title: `${t("statement_for")} ${customer?.name}`,
+      });
+      showToast(t("share_success"), "success");
+    } catch (error) {
+      console.error("Error sharing:", error);
+      showToast(t("share_error"), "error");
     }
   };
 
@@ -248,135 +268,175 @@ export default function CustomerDetailsScreen() {
         }
         showsVerticalScrollIndicator={false}
       >
-      {/* Header */}
-      <CustomerHeader
-        customerName={customer.name}
-        onDelete={handleDeleteCustomer}
-      />
+        {/* Header */}
+        <CustomerHeader
+          customerName={customer.name}
+          onDelete={handleDeleteCustomer}
+        />
 
-      {/* Customer Info Card */}
-      <Card variant="elevated" style={styles.infoCard}>
-        <View style={styles.avatarContainer}>
-          <Text style={styles.avatarText}>
-            {customer.name.charAt(0).toUpperCase()}
-          </Text>
-        </View>
-
-        <Text style={styles.customerName}>{customer.name}</Text>
-
-        {/* Balance Section */}
-        <View style={styles.balanceSection}>
-          <Text style={styles.balanceLabel}>{t("current_balance")}</Text>
-          <Text
-            style={[styles.balanceAmount, { color: getBalanceColor() }]}
-            adjustsFontSizeToFit
-            numberOfLines={1}
-          >
-            {formatCurrency(Math.abs(customer.balance))}
-          </Text>
-          <View
-            style={[
-              styles.balanceBadge,
-              { backgroundColor: `${getBalanceColor()}15` },
-            ]}
-          >
-            <Ionicons
-              name={getBalanceIcon()}
-              size={16}
-              color={getBalanceColor()}
-            />
-            <Text style={[styles.badgeText, { color: getBalanceColor() }]}>
-              {getBalanceText()}
+        {/* Customer Info Card */}
+        <Card variant="elevated" style={styles.infoCard}>
+          <View style={styles.avatarContainer}>
+            <Text style={styles.avatarText}>
+              {customer.name.charAt(0).toUpperCase()}
             </Text>
+          </View>
+
+          <Text style={styles.customerName}>{customer.name}</Text>
+
+          {/* Balance Section */}
+          <View style={styles.balanceSection}>
+            <Text style={styles.balanceLabel}>{t("current_balance")}</Text>
+            <Text
+              style={[styles.balanceAmount, { color: getBalanceColor() }]}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
+              {formatCurrency(Math.abs(customer.balance))}
+            </Text>
+            <View
+              style={[
+                styles.balanceBadge,
+                { backgroundColor: `${getBalanceColor()}15` },
+              ]}
+            >
+              <Ionicons
+                name={getBalanceIcon()}
+                size={16}
+                color={getBalanceColor()}
+              />
+              <Text style={[styles.badgeText, { color: getBalanceColor() }]}>
+                {getBalanceText()}
+              </Text>
+            </View>
+          </View>
+
+          {/* Summary Stats */}
+          <View style={styles.summaryStats}>
+            <StatCard
+              title={t("total_debt")}
+              value={formatCurrency(customer.total_debts)}
+              icon="trending-up"
+              color={colors.danger}
+            />
+            <StatCard
+              title={t("total_paid")}
+              value={formatCurrency(customer.total_payments)}
+              icon="trending-down"
+              color={colors.success}
+            />
+          </View>
+        </Card>
+
+        {/* Share Statement Section - New UI */}
+        <View style={styles.shareSection}>
+          <View style={styles.shareHeader}>
+            <Ionicons
+              name="share-social-outline"
+              size={22}
+              color={colors.primary}
+            />
+            <Text style={styles.shareTitle}>{t("share_statement")}</Text>
+          </View>
+
+          <View style={styles.shareOptions}>
+            {/* WhatsApp Button */}
+            <TouchableOpacity
+              style={[styles.shareOption, styles.whatsappOption]}
+              onPress={handleShareViaWhatsApp}
+              activeOpacity={0.8}
+            >
+              <View style={styles.shareOptionIcon}>
+                <Ionicons name="logo-whatsapp" size={28} color="#25D366" />
+              </View>
+              <Text style={styles.shareOptionText}>WhatsApp</Text>
+              <Text style={styles.shareOptionDescription}>
+                {t("share_via_whatsapp")}
+              </Text>
+            </TouchableOpacity>
+
+            {/* General Share Button */}
+            <TouchableOpacity
+              style={[styles.shareOption, styles.generalShareOption]}
+              onPress={handleGeneralShare}
+              activeOpacity={0.8}
+            >
+              <View style={styles.shareOptionIcon}>
+                <Ionicons
+                  name="share-outline"
+                  size={28}
+                  color={colors.primary}
+                />
+              </View>
+              <Text style={styles.shareOptionText}>{t("other_apps")}</Text>
+              <Text style={styles.shareOptionDescription}>
+                {t("share_via_other_apps")}
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
 
-        {/* Summary Stats */}
-        <View style={styles.summaryStats}>
-          <StatCard
-            title={t("total_debt")}
-            value={formatCurrency(customer.total_debts)}
-            icon="trending-up"
-            color={colors.danger}
-          />
-          <StatCard
-            title={t("total_paid")}
-            value={formatCurrency(customer.total_payments)}
-            icon="trending-down"
-            color={colors.success}
-          />
-        </View>
-      </Card>
+        {/* Transactions History */}
+        <View style={styles.transactionsSection}>
+          <Text style={styles.sectionTitle}>{t("transaction_history")}</Text>
 
-      {/* Share Statement Section */}
-      <View style={styles.shareSection}>
-        <Text style={styles.shareTitle}>{t("share_statement")}</Text>
-        <View style={styles.shareButtons}>
-          <ShareButton variant="whatsapp" onPress={handleShareViaWhatsApp} />
-          <ShareButton variant="copy" onPress={handleCopyStatement} />
-        </View>
-      </View>
-
-      {/* Add Transaction — pinned FAB below */}
-
-      {/* Transactions History */}
-      <View style={styles.transactionsSection}>
-        <Text style={styles.sectionTitle}>{t("transaction_history")}</Text>
-
-        {customer.transactions.length === 0 ? (
-          <EmptyState
-            title={t("no_transactions")}
-            message={t("no_transactions")}
-            icon="document-text-outline"
-            buttonText={t("add_transaction")}
-            onButtonPress={() => setModalVisible(true)}
-          />
-        ) : (
-          customer.transactions.map((transaction) => (
-            <TransactionCard
-              key={transaction.id}
-              transaction={transaction as any}
-              showCustomerName={false}
-              onLongPress={() =>
-                handleDeleteTransaction(
-                  transaction.id,
-                  transaction.amount,
-                  transaction.type,
-                )
-              }
-              onDelete={() =>
-                handleDeleteTransaction(
-                  transaction.id,
-                  transaction.amount,
-                  transaction.type,
-                )
-              }
+          {customer.transactions.length === 0 ? (
+            <EmptyState
+              title={t("no_transactions")}
+              message={t("no_transactions")}
+              icon="document-text-outline"
+              buttonText={t("add_transaction")}
+              onButtonPress={() => setModalVisible(true)}
             />
-          ))
-        )}
-      </View>
-
-      {/* Quick Stats Footer */}
-      <View style={styles.footerStats}>
-        <View style={styles.footerStatItem}>
-          <Ionicons
-            name="calendar-outline"
-            size={16}
-            color={colors.muted[600]}
-          />
-          <Text style={styles.footerStatText} numberOfLines={1}>
-            {customer.transactions.length} {t("total_transactions")}
-          </Text>
+          ) : (
+            customer.transactions.map((transaction) => (
+              <TransactionCard
+                key={transaction.id}
+                transaction={transaction as any}
+                showCustomerName={false}
+                onLongPress={() =>
+                  handleDeleteTransaction(
+                    transaction.id,
+                    transaction.amount,
+                    transaction.type,
+                  )
+                }
+                onDelete={() =>
+                  handleDeleteTransaction(
+                    transaction.id,
+                    transaction.amount,
+                    transaction.type,
+                  )
+                }
+              />
+            ))
+          )}
         </View>
-        <View style={styles.footerStatItem}>
-          <Ionicons name="refresh-outline" size={16} color={colors.muted[600]} />
-          <Text style={styles.footerStatText} numberOfLines={1}>
-            {t("last_update")}:{" "}
-            {new Date().toLocaleDateString(isRTL ? "ar-EG" : "en-US")}
-          </Text>
-        </View>
-      </View>
 
+        {/* Quick Stats Footer */}
+        <View style={styles.footerStats}>
+          <View style={styles.footerStatItem}>
+            <Ionicons
+              name="calendar-outline"
+              size={16}
+              color={colors.muted[600]}
+            />
+            <Text style={styles.footerStatText} numberOfLines={1}>
+              {customer.transactions.length} {t("total_transactions")}
+            </Text>
+          </View>
+          <View style={styles.footerStatItem}>
+            <Ionicons
+              name="refresh-outline"
+              size={16}
+              color={colors.muted[600]}
+            />
+            <Text style={styles.footerStatText} numberOfLines={1}>
+              {t("last_update")}:{" "}
+              {new Date().toLocaleDateString(isRTL ? "ar-EG" : "en-US")}
+            </Text>
+          </View>
+        </View>
       </ScrollView>
 
       <FloatingButton onPress={() => setModalVisible(true)} />
@@ -468,16 +528,56 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     backgroundColor: colors.white,
     borderRadius: borderRadius.lg,
-    ...shadows.small,
+    ...shadows.medium,
+  },
+  shareHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   shareTitle: {
     fontSize: 16,
     fontWeight: "600",
-    marginBottom: spacing.md,
+    color: colors.dark,
   },
-  shareButtons: {
+  shareOptions: {
     flexDirection: "row",
-    gap: spacing.sm,
+    gap: spacing.md,
+  },
+  shareOption: {
+    flex: 1,
+    alignItems: "center",
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+  },
+  whatsappOption: {
+    borderColor: "#25D366",
+    backgroundColor: "#25D36608",
+  },
+  generalShareOption: {
+    borderColor: colors.primary,
+    backgroundColor: `${colors.primary}08`,
+  },
+  shareOptionIcon: {
+    marginBottom: spacing.sm,
+  },
+  shareOptionText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.dark,
+    marginBottom: spacing.xs,
+  },
+  shareOptionDescription: {
+    fontSize: 11,
+    // color: colors.muted[500],
+    textAlign: "center",
   },
   transactionsSection: {
     paddingHorizontal: spacing.md,
