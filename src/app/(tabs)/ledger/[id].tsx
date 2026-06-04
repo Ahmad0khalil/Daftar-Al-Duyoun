@@ -73,6 +73,7 @@ export default function CustomerDetailsScreen() {
     try {
       if (!db) return;
       const data = await getCustomerDetails(db, parseInt(id));
+      console.log("---- Loaded customer details ----", data); // Debug log
       setCustomer(data);
     } catch (error) {
       console.error("Error loading customer:", error);
@@ -95,10 +96,11 @@ export default function CustomerDetailsScreen() {
   const handleAddTransaction = async (
     amount: number,
     type: "debt" | "payment",
+    description?: string,
   ) => {
     setSubmitting(true);
     try {
-      await addCustomerTransaction(db, parseInt(id), amount, type);
+      await addCustomerTransaction(db, parseInt(id), amount, type, description);
       await loadCustomerData();
       showToast(
         type === "debt" ? t("debt_added") : t("payment_added"),
@@ -197,8 +199,6 @@ export default function CustomerDetailsScreen() {
   };
 
   const handleGeneralShare = async () => {
-    const result = await db.getAllAsync("SELECT * FROM transactions");
-    console.log(result);
     const shareData = buildShareData();
     if (!shareData) return;
 
@@ -576,8 +576,8 @@ const styles = StyleSheet.create({
   },
   shareOptionDescription: {
     fontSize: 11,
-    // color: colors.muted[500],
     textAlign: "center",
+    color: colors.muted[600],
   },
   transactionsSection: {
     paddingHorizontal: spacing.md,

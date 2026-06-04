@@ -24,7 +24,7 @@ import {
   borderRadius,
   colors,
   getTypography,
-  spacing
+  spacing,
 } from "../../constants/theme";
 import { useDashboard } from "../../hooks/useDashboard";
 
@@ -94,235 +94,252 @@ export default function Dashboard() {
 
   return (
     <SafeScreen style={styles.container} edges={["top"]}>
-    <ScrollView
-      style={styles.scrollView}
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={styles.contentContainer}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          colors={[colors.primary]}
-          tintColor={colors.primary}
-        />
-      }
-    >
-      {/* Branded Header */}
-      <LinearGradient
-        colors={[colors.primary, colors.primaryDark]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 100, y: 1 }}
-        style={styles.headerGradient}
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.contentContainer}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[colors.primary]}
+            tintColor={colors.primary}
+          />
+        }
       >
-        <View style={styles.header}>
-          <View style={styles.headerTextContainer}>
-            <Text style={[styles.headerTitle, typography.h1, styles.headerTitleWhite]}>
-              {t("app_name")}
-            </Text>
-            <Text style={styles.headerSubtitle}>{t("welcome")}</Text>
-          </View>
-          <View style={styles.headerIcon}>
-            <Ionicons name="book-outline" size={28} color={colors.white} />
-          </View>
-        </View>
-
-        {/* Main Balance Card — inside header area */}
-        <Card variant="elevated" style={styles.balanceCard}>
-          <Text style={styles.balanceLabel}>{t("net_balance")}</Text>
-          <Text
-            style={[styles.balanceAmount, { color: getStatusColor() }]}
-            adjustsFontSizeToFit
-            numberOfLines={1}
-          >
-            {formatCurrency(Math.abs(summary.net_balance))}
-          </Text>
-          <View
-            style={[
-              styles.balanceBadge,
-              { backgroundColor: `${getStatusColor()}15` },
-            ]}
-          >
-            <Ionicons
-              name={getStatusIcon()}
-              size={16}
-              color={getStatusColor()}
-            />
-            <Text
-              style={[styles.balanceBadgeText, { color: getStatusColor() }]}
-            >
-              {getStatusText()}
-            </Text>
-          </View>
-
-          {/* Compact inline summary */}
-          <View style={styles.inlineSummary}>
-            <View style={styles.inlineItem}>
-              <Text style={styles.inlineValue}>
-                {formatCurrency(summary.total_debts)}
-              </Text>
-              <Text style={styles.inlineLabel}>{t("total_debts")}</Text>
-            </View>
-            <View style={styles.inlineDivider} />
-            <View style={styles.inlineItem}>
-              <Text style={[styles.inlineValue, { color: colors.success }]}>
-                {formatCurrency(summary.total_payments)}
-              </Text>
-              <Text style={styles.inlineLabel}>{t("total_payments")}</Text>
-            </View>
-            <View style={styles.inlineDivider} />
-            <View style={styles.inlineItem}>
-              <Text style={styles.inlineValue}>{summary.customers_count}</Text>
-              <Text style={styles.inlineLabel}>{t("customers_count")}</Text>
-            </View>
-          </View>
-        </Card>
-      </LinearGradient>
-
-      {/* Primary CTA */}
-      <View style={styles.ctaContainer}>
-        <Button
-          title={t("new_transaction")}
-          onPress={() => router.push("/add-transaction")}
-          variant="primary"
-          size="large"
-          icon={
-            <Ionicons name="add-circle-outline" size={22} color={colors.white} />
-          }
-          style={styles.primaryCta}
-        />
-        <TouchableOpacity
-          style={styles.secondaryLink}
-          onPress={() => router.navigate("/(tabs)/ledger")}
+        {/* Branded Header */}
+        <LinearGradient
+          colors={[colors.primary, colors.primaryDark]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 100, y: 1 }}
+          style={styles.headerGradient}
         >
-          <Ionicons name="people-outline" size={18} color={colors.primary} />
-          <Text style={styles.secondaryLinkText}>{t("view_customers")}</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Collapsible detailed stats */}
-      <TouchableOpacity
-        style={styles.detailsToggle}
-        onPress={() => setShowDetails(!showDetails)}
-        activeOpacity={0.7}
-      >
-        <Text style={styles.detailsToggleText}>
-          {showDetails ? t("hide_details") : t("show_details")}
-        </Text>
-        <Ionicons
-          name={showDetails ? "chevron-up" : "chevron-down"}
-          size={18}
-          color={colors.primary}
-        />
-      </TouchableOpacity>
-
-      {showDetails && (
-        <View style={styles.detailsSection}>
-          <View style={styles.statsGrid}>
-            <StatCard
-              title={t("total_debts")}
-              value={formatCurrency(summary.total_debts)}
-              icon="trending-up"
-              color={colors.danger}
-            />
-            <StatCard
-              title={t("total_payments")}
-              value={formatCurrency(summary.total_payments)}
-              icon="trending-down"
-              color={colors.success}
-            />
-            <StatCard
-              title={t("customers_count")}
-              value={summary.customers_count.toString()}
-              icon="people-outline"
-              color={colors.primary}
-            />
-            <StatCard
-              title={t("transactions_count")}
-              value={summary.transactions_count.toString()}
-              icon="document-text-outline"
-              color={colors.secondary}
-            />
+          <View style={styles.header}>
+            <View style={styles.headerTextContainer}>
+              <Text
+                style={[
+                  styles.headerTitle,
+                  typography.h1,
+                  styles.headerTitleWhite,
+                ]}
+              >
+                {t("app_name")}
+              </Text>
+              <Text style={styles.headerSubtitle}>{t("welcome")}</Text>
+            </View>
+            <View style={styles.headerIcon}>
+              <Ionicons name="book-outline" size={28} color={colors.white} />
+            </View>
           </View>
 
-          {summary.total_debts > 0 && summary.total_payments > 0 && (
-            <Card variant="elevated" style={styles.ratioCard}>
-              <View style={styles.ratioHeader}>
-                <Ionicons
-                  name="pie-chart-outline"
-                  size={20}
-                  color={colors.muted[600]}
-                />
-                <Text style={styles.ratioTitle}>{t("debt_payment_ratio")}</Text>
-              </View>
-              <View style={styles.ratioBar}>
-                <View
-                  style={[
-                    styles.ratioDebtBar,
-                    { flex: Math.min(debtToPaymentRatio, 100) / 100 },
-                  ]}
-                />
-                <View
-                  style={[
-                    styles.ratioPaymentBar,
-                    {
-                      flex: Math.min(100 - debtToPaymentRatio, 100) / 100,
-                    },
-                  ]}
-                />
-              </View>
-              <View style={styles.ratioLabels}>
-                <Text style={[styles.ratioPct, { color: colors.danger }]}>
-                  {Math.round(debtToPaymentRatio)}% {t("debts_label")}
-                </Text>
-                <Text style={[styles.ratioPct, { color: colors.success }]}>
-                  {Math.round(100 - debtToPaymentRatio)}% {t("payments_label")}
-                </Text>
-              </View>
-            </Card>
-          )}
-        </View>
-      )}
-
-      {/* Recent Transactions */}
-      {recentTransactions.length > 0 ? (
-        <View style={styles.recentSection}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{t("recent_transactions")}</Text>
-            <TouchableOpacity
-              onPress={() => router.navigate("/(tabs)/ledger")}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          {/* Main Balance Card — inside header area */}
+          <Card variant="elevated" style={styles.balanceCard}>
+            <Text style={styles.balanceLabel}>{t("net_balance")}</Text>
+            <Text
+              style={[styles.balanceAmount, { color: getStatusColor() }]}
+              adjustsFontSizeToFit
+              numberOfLines={1}
             >
-              <Text style={styles.viewAllText}>{t("view_customers")}</Text>
-            </TouchableOpacity>
-          </View>
+              {formatCurrency(Math.abs(summary.net_balance))}
+            </Text>
+            <View
+              style={[
+                styles.balanceBadge,
+                { backgroundColor: `${getStatusColor()}15` },
+              ]}
+            >
+              <Ionicons
+                name={getStatusIcon()}
+                size={16}
+                color={getStatusColor()}
+              />
+              <Text
+                style={[styles.balanceBadgeText, { color: getStatusColor() }]}
+              >
+                {getStatusText()}
+              </Text>
+            </View>
 
-          {recentTransactions.map((transaction) => (
-            <TransactionCard
-              key={transaction.id}
-              transaction={{
-                ...transaction,
-                customer_name: transaction.customer_name,
-              }}
-              showCustomerName={true}
-              onPress={() =>
-                router.push({
-                  pathname: "/(tabs)/ledger/[id]",
-                  params: { id: String(transaction.customer_id) },
-                })
-              }
-            />
-          ))}
+            {/* Compact inline summary */}
+            <View style={styles.inlineSummary}>
+              <View style={styles.inlineItem}>
+                <Text style={[styles.inlineValue, { color: colors.danger }]}>
+                  {formatCurrency(summary.total_debts)}
+                </Text>
+                <Text style={styles.inlineLabel}>{t("total_debts")}</Text>
+              </View>
+              <View style={styles.inlineDivider} />
+              <View style={styles.inlineItem}>
+                <Text style={[styles.inlineValue, { color: colors.success }]}>
+                  {formatCurrency(summary.total_payments)}
+                </Text>
+                <Text style={styles.inlineLabel}>{t("total_payments")}</Text>
+              </View>
+              <View style={styles.inlineDivider} />
+              <View style={styles.inlineItem}>
+                <Text style={styles.inlineValue}>
+                  {summary.customers_count}
+                </Text>
+                <Text style={styles.inlineLabel}>{t("customers_count")}</Text>
+              </View>
+            </View>
+          </Card>
+        </LinearGradient>
+
+        {/* Primary CTA */}
+        <View style={styles.ctaContainer}>
+          <Button
+            title={t("new_transaction")}
+            onPress={() => router.push("/add-transaction")}
+            variant="primary"
+            size="large"
+            icon={
+              <Ionicons
+                name="add-circle-outline"
+                size={22}
+                color={colors.white}
+              />
+            }
+            style={styles.primaryCta}
+          />
+          <TouchableOpacity
+            style={styles.secondaryLink}
+            onPress={() => router.navigate("/(tabs)/ledger")}
+          >
+            <Ionicons name="people-outline" size={18} color={colors.primary} />
+            <Text style={styles.secondaryLinkText}>{t("view_customers")}</Text>
+          </TouchableOpacity>
         </View>
-      ) : (
-        <EmptyState
-          title={t("no_transactions")}
-          message={t("start_add_transaction")}
-          icon="document-text-outline"
-          buttonText={t("new_transaction")}
-          onButtonPress={() => router.push("/add-transaction")}
-        />
-      )}
-    </ScrollView>
+
+        {/* Collapsible detailed stats */}
+        <TouchableOpacity
+          style={styles.detailsToggle}
+          onPress={() => setShowDetails(!showDetails)}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.detailsToggleText}>
+            {showDetails ? t("hide_details") : t("show_details")}
+          </Text>
+          <Ionicons
+            name={showDetails ? "chevron-up" : "chevron-down"}
+            size={18}
+            color={colors.primary}
+          />
+        </TouchableOpacity>
+
+        {showDetails && (
+          <View style={styles.detailsSection}>
+            <View style={styles.statsGrid}>
+              <StatCard
+                title={t("total_debts")}
+                value={formatCurrency(summary.total_debts)}
+                icon="trending-up"
+                color={colors.danger}
+              />
+              <StatCard
+                title={t("total_payments")}
+                value={formatCurrency(summary.total_payments)}
+                icon="trending-down"
+                color={colors.success}
+              />
+              <StatCard
+                title={t("customers_count")}
+                value={summary.customers_count.toString()}
+                icon="people-outline"
+                color={colors.primary}
+              />
+              <StatCard
+                title={t("transactions_count")}
+                value={summary.transactions_count.toString()}
+                icon="document-text-outline"
+                color={colors.secondary}
+              />
+            </View>
+
+            {summary.total_debts > 0 && summary.total_payments > 0 && (
+              <Card variant="elevated" style={styles.ratioCard}>
+                <View style={styles.ratioHeader}>
+                  <Ionicons
+                    name="pie-chart-outline"
+                    size={20}
+                    color={colors.muted[600]}
+                  />
+                  <Text style={styles.ratioTitle}>
+                    {t("debt_payment_ratio")}
+                  </Text>
+                </View>
+                <View style={styles.ratioBar}>
+                  <View
+                    style={[
+                      styles.ratioDebtBar,
+                      { flex: Math.min(debtToPaymentRatio, 100) / 100 },
+                    ]}
+                  />
+                  <View
+                    style={[
+                      styles.ratioPaymentBar,
+                      {
+                        flex: Math.min(100 - debtToPaymentRatio, 100) / 100,
+                      },
+                    ]}
+                  />
+                </View>
+                <View style={styles.ratioLabels}>
+                  <Text style={[styles.ratioPct, { color: colors.danger }]}>
+                    {Math.round(debtToPaymentRatio)}% {t("debts_label")}
+                  </Text>
+                  <Text style={[styles.ratioPct, { color: colors.success }]}>
+                    {Math.round(100 - debtToPaymentRatio)}%{" "}
+                    {t("payments_label")}
+                  </Text>
+                </View>
+              </Card>
+            )}
+          </View>
+        )}
+
+        {/* Recent Transactions */}
+        {recentTransactions.length > 0 ? (
+          <View style={styles.recentSection}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>
+                {t("recent_transactions")}
+              </Text>
+              <TouchableOpacity
+                onPress={() => router.navigate("/(tabs)/ledger")}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Text style={styles.viewAllText}>{t("view_customers")}</Text>
+              </TouchableOpacity>
+            </View>
+
+            {recentTransactions.map((transaction) => (
+              <TransactionCard
+                key={transaction.id}
+                transaction={{
+                  ...transaction,
+                  customer_name: transaction.customer_name,
+                }}
+                showCustomerName={true}
+                onPress={() =>
+                  router.push({
+                    pathname: "/(tabs)/ledger/[id]",
+                    params: { id: String(transaction.customer_id) },
+                  })
+                }
+              />
+            ))}
+          </View>
+        ) : (
+          <EmptyState
+            title={t("no_transactions")}
+            message={t("start_add_transaction")}
+            icon="document-text-outline"
+            buttonText={t("new_transaction")}
+            onButtonPress={() => router.push("/add-transaction")}
+          />
+        )}
+      </ScrollView>
     </SafeScreen>
   );
 }

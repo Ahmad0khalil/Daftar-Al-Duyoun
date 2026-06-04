@@ -15,6 +15,7 @@ export interface RecentTransaction {
   customer_name: string;
   type: "debt" | "payment";
   amount: number;
+  description?: string;
   created_at: number;
 }
 
@@ -74,7 +75,8 @@ export const getRecentTransactions = async (
         c.name as customer_name,
         t.type,
         t.amount,
-        t.created_at
+        t.created_at,
+        t.description
       FROM transactions t
       JOIN customers c ON t.customer_id = c.id
       WHERE t.deleted_at IS NULL AND c.deleted_at IS NULL

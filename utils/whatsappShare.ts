@@ -26,54 +26,51 @@ export const formatLedgerForWhatsApp = (
   language: Language = "ar",
 ): string => {
   const { customerName, transactions, totalBalance, currency } = data;
-  console.log("------ data for sharing ------:", data); // Debug log
-  // Use your formatLevantDate utility for the header date as well
+
   const nowTimestamp = Math.floor(Date.now() / 1000);
   const headerDate = formatLevantDate(nowTimestamp, language);
 
-  const formatNumber = (n: number) =>
-    // Math.abs(n).toLocaleString(language === "ar" ? "ar-AE" : "en-US");
-    Math.abs(n).toLocaleString("en-US");
+  const formatNumber = (n: number) => Math.abs(n).toLocaleString("en-US");
 
-  let message = `🧾 *${t(language, "statement_title")}*\n`;
-  message += `━━━━━━━━━━━━━━━━━━━━\n\n`;
-
-  message += `👤 *${t(language, "statement_customer")}:* ${customerName}\n`;
-  message += `📅 *${t(language, "statement_date")}:* ${headerDate}\n\n`;
-
-  message += `📋 *${t(language, "statement_transactions")}*\n`;
-  message += `────────────────────\n`;
+  let message = `🧾 *${customerName}* - ${t(language, "statement_title")}\n`;
+  message += `━━━━━━━━━━━━━━━━━━━━\n`;
 
   if (transactions.length === 0) {
-    message += `${t(language, "no_transactions")}\n\n`;
+    message += `📭 ${t(language, "no_transactions")}\n`;
   } else {
-    transactions.forEach((t) => {
-      // Use your utility for the transaction date
-      const shortDate = formatLevantDate(t.created_at, language);
-      const sign = t.type === "debt" ? "+" : "-";
-      const amount = formatNumber(t.amount);
-      const description = t.description || ""; // Handle optional description
+    transactions.forEach((transaction) => {
+      const shortDate = formatLevantDate(transaction.created_at, language);
+      const sign = transaction.type === "debt" ? "+" : "-";
+      const amount = formatNumber(transaction.amount);
+      const emoji = transaction.type === "debt" ? "📝" : "💵";
 
-      message += `${shortDate}  |  ${description}\n`;
-      message += `${sign}${amount} ${currency}\n`;
-      message += `────────────────────\n`;
+      // All on one line for compact view
+      message += `${shortDate} ${emoji} ${sign}${amount} ${currency}`;
+
+      // Add description if exists
+      const hasCustomDescription =
+        transaction.description &&
+        transaction.description !== t(language, "debt") &&
+        transaction.description !== t(language, "payment");
+
+      if (hasCustomDescription) {
+        message += ` • ${transaction.description}`;
+      }
+      message += `\n`;
     });
   }
 
-  message += `\n💰 *${t(language, "statement_balance")}:* `;
-
-  const balanceSign = totalBalance > 0 ? "+" : totalBalance < 0 ? "-" : "";
-  message += `${balanceSign}${formatNumber(totalBalance)} ${currency}\n\n`;
+  message += `━━━━━━━━━━━━━━━━━━━━\n`;
+  message += `💰 *${t(language, "statement_balance")}:* `;
+  const balanceSign = totalBalance > 0 ? "+" : "";
+  message += `${balanceSign}${formatNumber(totalBalance)} ${currency}\n`;
 
   if (totalBalance > 0) {
     message += `⚠️ ${t(language, "please_pay")}\n`;
   } else if (totalBalance < 0) {
     message += `✅ ${t(language, "credit_balance")}\n`;
-  } else {
-    message += `✅ ${t(language, "account_balanced")}\n`;
   }
 
-  message += `\n━━━━━━━━━━━━━━━━━━━━\n`;
   message += `📱 _${t(language, "statement_footer")}_`;
 
   return message;

@@ -1,8 +1,8 @@
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import {
-    getDashboardSummary,
-    getRecentTransactions,
+  getDashboardSummary,
+  getRecentTransactions,
 } from "../../services/dashboardService";
 
 export interface DashboardSummary {
@@ -19,6 +19,7 @@ export interface RecentTransaction {
   customer_name: string;
   type: "debt" | "payment";
   amount: number;
+  description?: string;
   created_at: number;
 }
 

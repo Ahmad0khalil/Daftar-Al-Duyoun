@@ -35,6 +35,7 @@ export const initDatabase = async (db: SQLiteDatabase) => {
         customer_id INTEGER NOT NULL,
         type TEXT NOT NULL CHECK(type IN ('debt', 'payment')),
         amount REAL NOT NULL,
+        description TEXT,
         created_at INTEGER DEFAULT (strftime('%s', 'now')),
         updated_at INTEGER DEFAULT (strftime('%s', 'now')),
         deleted_at INTEGER DEFAULT NULL,

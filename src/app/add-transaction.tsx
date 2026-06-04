@@ -37,6 +37,7 @@ export default function AddTransactionScreen() {
 
   const [customerName, setCustomerName] = useState("");
   const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
   const [type, setType] = useState<"debt" | "payment">("debt");
   const [loading, setLoading] = useState(false);
   const [customerSuggestions, setCustomerSuggestions] = useState<string[]>([]);
@@ -86,6 +87,12 @@ export default function AddTransactionScreen() {
       return false;
     }
 
+    // Optional: Add max length validation for description
+    if (description && description.length > 255) {
+      Alert.alert(t("error"), t("description_too_long"));
+      return false;
+    }
+
     return true;
   };
 
@@ -96,7 +103,13 @@ export default function AddTransactionScreen() {
     setLoading(true);
 
     try {
-      await addTransaction(db, customerName.trim(), amountValue, type);
+      await addTransaction(
+        db,
+        customerName.trim(),
+        amountValue,
+        type,
+        description || null,
+      );
       showToast(
         type === "debt" ? t("debt_added") : t("payment_added"),
         "success",
@@ -123,215 +136,264 @@ export default function AddTransactionScreen() {
 
   return (
     <SafeScreen style={styles.container}>
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.keyboardView}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.keyboardView}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={styles.backButton}
-          >
-            <Ionicons
-              name={isRTL ? "arrow-forward" : "arrow-back"}
-              size={24}
-              color={colors.dark}
-            />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>{t("add_transaction")}</Text>
-          <View style={styles.placeholder} />
-        </View>
-
-        {/* Main Form Card */}
-        <Card variant="elevated" style={styles.formCard}>
-          {/* Customer Name Input */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>{t("customer_name")}</Text>
-            <View style={styles.inputWrapper}>
-              <TextInput
-                style={[styles.input, { textAlign: isRTL ? "right" : "left" }]}
-                placeholder={t("enter_customer_placeholder")}
-                placeholderTextColor={colors.gray}
-                value={customerName}
-                onChangeText={handleCustomerNameChange}
-                textAlign={isRTL ? "right" : "left"}
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Header */}
+          <View style={styles.header}>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              style={styles.backButton}
+            >
+              <Ionicons
+                name={isRTL ? "arrow-forward" : "arrow-back"}
+                size={24}
+                color={colors.dark}
               />
-              {customerName.length > 0 && (
-                <TouchableOpacity
-                  onPress={() => setCustomerName("")}
-                  style={styles.clearButton}
-                >
-                  <Ionicons name="close-circle" size={20} color={colors.gray} />
-                </TouchableOpacity>
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>{t("add_transaction")}</Text>
+            <View style={styles.placeholder} />
+          </View>
+
+          {/* Main Form Card */}
+          <Card variant="elevated" style={styles.formCard}>
+            {/* Customer Name Input */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>{t("customer_name")}</Text>
+              <View style={styles.inputWrapper}>
+                <TextInput
+                  style={[
+                    styles.input,
+                    { textAlign: isRTL ? "right" : "left" },
+                  ]}
+                  placeholder={t("enter_customer_placeholder")}
+                  placeholderTextColor={colors.gray}
+                  value={customerName}
+                  onChangeText={handleCustomerNameChange}
+                  textAlign={isRTL ? "right" : "left"}
+                />
+                {customerName.length > 0 && (
+                  <TouchableOpacity
+                    onPress={() => setCustomerName("")}
+                    style={styles.clearButton}
+                  >
+                    <Ionicons
+                      name="close-circle"
+                      size={20}
+                      color={colors.gray}
+                    />
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {/* Customer Suggestions */}
+              {showSuggestions && customerSuggestions.length > 0 && (
+                <View style={styles.suggestionsContainer}>
+                  {customerSuggestions.map((suggestion, index) => (
+                    <TouchableOpacity
+                      key={index}
+                      style={[
+                        styles.suggestionItem,
+                        index === customerSuggestions.length - 1 &&
+                          styles.lastSuggestion,
+                      ]}
+                      onPress={() => selectCustomer(suggestion)}
+                    >
+                      <Ionicons
+                        name="person-outline"
+                        size={16}
+                        color={colors.primary}
+                      />
+                      <Text style={styles.suggestionText}>{suggestion}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
               )}
             </View>
 
-            {/* Customer Suggestions */}
-            {showSuggestions && customerSuggestions.length > 0 && (
-              <View style={styles.suggestionsContainer}>
-                {customerSuggestions.map((suggestion, index) => (
+            {/* Amount Input */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>{t("amount")}</Text>
+              <View style={styles.amountWrapper}>
+                <TextInput
+                  style={styles.amountInput}
+                  placeholder={getPlaceholderAmount()}
+                  placeholderTextColor={colors.gray}
+                  keyboardType="numeric"
+                  value={amount}
+                  onChangeText={setAmount}
+                  textAlign="center"
+                />
+                <Text style={styles.currencySymbol}>{currencySymbol}</Text>
+              </View>
+              <Text style={styles.amountHint}>{t("amount_hint")}</Text>
+            </View>
+
+            {/* Description Input */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>{t("description")}</Text>
+              <View style={styles.inputWrapper}>
+                <TextInput
+                  style={[
+                    styles.input,
+                    styles.textArea,
+                    { textAlign: isRTL ? "right" : "left" },
+                  ]}
+                  placeholder={t("description_placeholder")}
+                  placeholderTextColor={colors.gray}
+                  value={description}
+                  onChangeText={setDescription}
+                  textAlign={isRTL ? "right" : "left"}
+                  multiline
+                  numberOfLines={3}
+                  maxLength={255}
+                />
+                {description.length > 0 && (
                   <TouchableOpacity
-                    key={index}
-                    style={[
-                      styles.suggestionItem,
-                      index === customerSuggestions.length - 1 &&
-                        styles.lastSuggestion,
-                    ]}
-                    onPress={() => selectCustomer(suggestion)}
+                    onPress={() => setDescription("")}
+                    style={styles.clearButton}
                   >
                     <Ionicons
-                      name="person-outline"
-                      size={16}
-                      color={colors.primary}
+                      name="close-circle"
+                      size={20}
+                      color={colors.gray}
                     />
-                    <Text style={styles.suggestionText}>{suggestion}</Text>
                   </TouchableOpacity>
-                ))}
+                )}
               </View>
-            )}
-          </View>
+              {description.length > 0 && (
+                <Text style={styles.descriptionHint}>
+                  {description.length}/255 {t("characters")}
+                </Text>
+              )}
+            </View>
+            {/* Transaction Type */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>{t("transaction_type")}</Text>
+              <View style={styles.typeContainer}>
+                <TouchableOpacity
+                  style={[
+                    styles.typeButton,
+                    type === "debt" && styles.typeButtonActive,
+                  ]}
+                  onPress={() => setType("debt")}
+                >
+                  <Ionicons
+                    name="trending-up"
+                    size={24}
+                    color={type === "debt" ? colors.white : colors.danger}
+                  />
+                  <Text
+                    style={[
+                      styles.typeButtonText,
+                      type === "debt" && styles.typeButtonTextActive,
+                    ]}
+                  >
+                    {t("debt")}
+                  </Text>
+                  {type === "debt" && (
+                    <View style={styles.typeBadge}>
+                      <Text style={styles.typeBadgeText}>{t("debtor")}</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
 
-          {/* Amount Input */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>{t("amount")}</Text>
-            <View style={styles.amountWrapper}>
-              <TextInput
-                style={styles.amountInput}
-                placeholder={getPlaceholderAmount()}
-                placeholderTextColor={colors.gray}
-                keyboardType="numeric"
-                value={amount}
-                onChangeText={setAmount}
-                textAlign="center"
+                <TouchableOpacity
+                  style={[
+                    styles.typeButton,
+                    type === "payment" && styles.typeButtonActivePayment,
+                  ]}
+                  onPress={() => setType("payment")}
+                >
+                  <Ionicons
+                    name="trending-down"
+                    size={24}
+                    color={type === "payment" ? colors.white : colors.success}
+                  />
+                  <Text
+                    style={[
+                      styles.typeButtonText,
+                      type === "payment" && styles.typeButtonTextActive,
+                    ]}
+                  >
+                    {t("payment")}
+                  </Text>
+                  {type === "payment" && (
+                    <View style={[styles.typeBadge, styles.typeBadgePayment]}>
+                      <Text style={styles.typeBadgeText}>{t("creditor")}</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Info Card */}
+            <View style={styles.infoCard}>
+              <Ionicons
+                name="information-circle-outline"
+                size={20}
+                color={colors.primary}
               />
-              <Text style={styles.currencySymbol}>{currencySymbol}</Text>
+              <Text style={styles.infoText}>
+                {type === "debt" ? t("debt_info") : t("payment_info")}
+              </Text>
             </View>
-            <Text style={styles.amountHint}>{t("amount_hint")}</Text>
-          </View>
+          </Card>
 
-          {/* Transaction Type */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>{t("transaction_type")}</Text>
-            <View style={styles.typeContainer}>
-              <TouchableOpacity
-                style={[
-                  styles.typeButton,
-                  type === "debt" && styles.typeButtonActive,
-                ]}
-                onPress={() => setType("debt")}
-              >
-                <Ionicons
-                  name="trending-up"
-                  size={24}
-                  color={type === "debt" ? colors.white : colors.danger}
-                />
-                <Text
-                  style={[
-                    styles.typeButtonText,
-                    type === "debt" && styles.typeButtonTextActive,
-                  ]}
+          {/* Quick Amount Buttons */}
+          <View style={styles.quickAmounts}>
+            <Text style={styles.quickAmountsTitle}>{t("quick_amounts")}</Text>
+            <View style={styles.quickAmountsGrid}>
+              {[1000, 5000, 10000, 50000, 100000, 500000].map((quickAmount) => (
+                <TouchableOpacity
+                  key={quickAmount}
+                  style={styles.quickAmountButton}
+                  onPress={() => setAmount(quickAmount.toString())}
                 >
-                  {t("debt")}
-                </Text>
-                {type === "debt" && (
-                  <View style={styles.typeBadge}>
-                    <Text style={styles.typeBadgeText}>{t("debtor")}</Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.typeButton,
-                  type === "payment" && styles.typeButtonActivePayment,
-                ]}
-                onPress={() => setType("payment")}
-              >
-                <Ionicons
-                  name="trending-down"
-                  size={24}
-                  color={type === "payment" ? colors.white : colors.success}
-                />
-                <Text
-                  style={[
-                    styles.typeButtonText,
-                    type === "payment" && styles.typeButtonTextActive,
-                  ]}
-                >
-                  {t("payment")}
-                </Text>
-                {type === "payment" && (
-                  <View style={[styles.typeBadge, styles.typeBadgePayment]}>
-                    <Text style={styles.typeBadgeText}>{t("creditor")}</Text>
-                  </View>
-                )}
-              </TouchableOpacity>
+                  <Text style={styles.quickAmountText}>
+                    {formatCurrency(quickAmount)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
             </View>
           </View>
 
-          {/* Info Card */}
-          <View style={styles.infoCard}>
-            <Ionicons
-              name="information-circle-outline"
-              size={20}
-              color={colors.primary}
+          {/* Action Buttons */}
+          <View style={styles.actionButtons}>
+            <Button
+              title={t("save")}
+              onPress={handleSave}
+              variant="primary"
+              size="large"
+              icon={
+                <Ionicons name="save-outline" size={20} color={colors.white} />
+              }
+              style={styles.saveButton}
             />
-            <Text style={styles.infoText}>
-              {type === "debt" ? t("debt_info") : t("payment_info")}
-            </Text>
+
+            <Button
+              title={t("cancel")}
+              onPress={() => router.back()}
+              variant="outline"
+              size="large"
+              icon={
+                <Ionicons
+                  name="close-outline"
+                  size={20}
+                  color={colors.primary}
+                />
+              }
+              style={styles.cancelButton}
+            />
           </View>
-        </Card>
-
-        {/* Quick Amount Buttons */}
-        <View style={styles.quickAmounts}>
-          <Text style={styles.quickAmountsTitle}>{t("quick_amounts")}</Text>
-          <View style={styles.quickAmountsGrid}>
-            {[1000, 5000, 10000, 50000, 100000, 500000].map((quickAmount) => (
-              <TouchableOpacity
-                key={quickAmount}
-                style={styles.quickAmountButton}
-                onPress={() => setAmount(quickAmount.toString())}
-              >
-                <Text style={styles.quickAmountText}>
-                  {formatCurrency(quickAmount)}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* Action Buttons */}
-        <View style={styles.actionButtons}>
-          <Button
-            title={t("save")}
-            onPress={handleSave}
-            variant="primary"
-            size="large"
-            icon={
-              <Ionicons name="save-outline" size={20} color={colors.white} />
-            }
-            style={styles.saveButton}
-          />
-
-          <Button
-            title={t("cancel")}
-            onPress={() => router.back()}
-            variant="outline"
-            size="large"
-            icon={
-              <Ionicons name="close-outline" size={20} color={colors.primary} />
-            }
-            style={styles.cancelButton}
-          />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeScreen>
   );
 }
@@ -450,6 +512,17 @@ const styles = StyleSheet.create({
     color: colors.gray,
     marginTop: spacing.xs,
     textAlign: "center",
+  },
+  textArea: {
+    minHeight: 80,
+    textAlignVertical: "top",
+    paddingTop: spacing.md,
+  },
+  descriptionHint: {
+    ...typography.caption,
+    color: colors.gray,
+    marginTop: spacing.xs,
+    textAlign: "right",
   },
   typeContainer: {
     flexDirection: "row",

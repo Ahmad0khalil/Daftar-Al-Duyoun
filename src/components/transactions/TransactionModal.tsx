@@ -1,31 +1,36 @@
+// components/transactions/TransactionModal.tsx
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
-  Alert,
   Modal,
+  Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from "react-native";
 import { useCurrency } from "../../../context/CurrencyContext";
 import { useLanguage } from "../../../context/LanguageContext";
 import {
-    borderRadius,
-    colors,
-    shadows,
-    spacing,
-    typography,
+  borderRadius,
+  colors,
+  spacing,
+  typography,
 } from "../../constants/theme";
 import { Button } from "../common/Button";
 
 interface TransactionModalProps {
   visible: boolean;
   onClose: () => void;
-  onSubmit: (amount: number, type: "debt" | "payment") => Promise<void>;
+  onSubmit: (
+    amount: number,
+    type: "debt" | "payment",
+    description?: string,
+  ) => Promise<void>;
   customerName?: string;
-  customerId?: number;
 }
 
 export const TransactionModal: React.FC<TransactionModalProps> = ({
@@ -34,113 +39,230 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   onSubmit,
   customerName,
 }) => {
-  const { t } = useLanguage();
+  const { t, isRTL } = useLanguage();
   const { getCurrencyConfig } = useCurrency();
   const [amount, setAmount] = useState("");
   const [type, setType] = useState<"debt" | "payment">("debt");
+  const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const currencySymbol = getCurrencyConfig().symbol;
 
   const handleSubmit = async () => {
     const amountValue = parseFloat(amount);
     if (isNaN(amountValue) || amountValue <= 0) {
-      Alert.alert(t("error"), t("enter_valid_amount"));
+      // Show error
       return;
     }
 
     setLoading(true);
     try {
-      await onSubmit(amountValue, type);
+      await onSubmit(amountValue, type, description.trim() || undefined);
       setAmount("");
+      setDescription("");
       setType("debt");
       onClose();
     } catch (error) {
-      console.error(error);
+      console.error("Error submitting transaction:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  const currencySymbol = getCurrencyConfig().symbol;
+  const handleClose = () => {
+    setAmount("");
+    setDescription("");
+    setType("debt");
+    onClose();
+  };
+
+  const getPlaceholderAmount = () => {
+    if (type === "debt") {
+      return `0.00 ${currencySymbol} (${t("debt")})`;
+    }
+    return `0.00 ${currencySymbol} (${t("payment")})`;
+  };
 
   return (
     <Modal
-      animationType="slide"
-      transparent={true}
       visible={visible}
-      onRequestClose={onClose}
+      transparent
+      animationType="fade"
+      onRequestClose={handleClose}
     >
-      <View style={styles.overlay}>
-        <View style={styles.container}>
-          <View style={styles.header}>
-            <Text style={styles.title}>{t("add_transaction")}</Text>
-            <TouchableOpacity onPress={onClose}>
-              <Ionicons name="close" size={24} color={colors.gray} />
-            </TouchableOpacity>
-          </View>
-
-          {customerName && (
-            <Text style={styles.customerName}>{customerName}</Text>
-          )}
-
-          <View style={styles.typeSelector}>
-            <TouchableOpacity
-              style={[
-                styles.typeButton,
-                type === "debt" && styles.typeButtonActive,
-              ]}
-              onPress={() => setType("debt")}
-            >
-              <Text
-                style={[
-                  styles.typeButtonText,
-                  type === "debt" && styles.typeButtonTextActive,
-                ]}
+      <TouchableWithoutFeedback onPress={handleClose}>
+        <View style={styles.overlay}>
+          <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
+            {/* <KeyboardAvoidingView
+              behavior={Platform.OS === "ios" ? "padding" : "height"}
+              style={styles.keyboardAvoidingView}
+            > */}
+            <View style={styles.modalContainer}>
+              <ScrollView
+                contentContainerStyle={styles.scrollContent}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
               >
-                {t("debt")}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.typeButton,
-                type === "payment" && styles.typeButtonActivePayment,
-              ]}
-              onPress={() => setType("payment")}
-            >
-              <Text
-                style={[
-                  styles.typeButtonText,
-                  type === "payment" && styles.typeButtonTextActive,
-                ]}
-              >
-                {t("payment")}
-              </Text>
-            </TouchableOpacity>
-          </View>
+                {/* Header */}
+                <View style={styles.header}>
+                  <Text style={styles.title}>
+                    {customerName
+                      ? t("add_transaction_for") + ` ${customerName}`
+                      : t("add_transaction")}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={handleClose}
+                    style={styles.closeButton}
+                  >
+                    <Ionicons name="close" size={24} color={colors.dark} />
+                  </TouchableOpacity>
+                </View>
 
-          <View style={styles.amountContainer}>
-            <Text style={styles.amountLabel}>{t("amount")}</Text>
-            <View style={styles.amountInputWrapper}>
-              <TextInput
-                style={styles.amountInput}
-                placeholder="0.00"
-                placeholderTextColor={colors.gray}
-                keyboardType="numeric"
-                value={amount}
-                onChangeText={setAmount}
-                textAlign="center"
-              />
-              <Text style={styles.currencySymbol}>{currencySymbol}</Text>
+                {/* Amount Input */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>{t("amount")}</Text>
+                  <View style={styles.amountWrapper}>
+                    <TextInput
+                      style={styles.amountInput}
+                      placeholder={getPlaceholderAmount()}
+                      placeholderTextColor={colors.gray}
+                      keyboardType="numeric"
+                      value={amount}
+                      onChangeText={setAmount}
+                      textAlign="center"
+                      autoFocus
+                    />
+                    <Text style={styles.currencySymbol}>{currencySymbol}</Text>
+                  </View>
+                </View>
+
+                {/* Description Input */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>{t("description")}</Text>
+                  <View style={styles.descriptionWrapper}>
+                    <TextInput
+                      style={[
+                        styles.descriptionInput,
+                        { textAlign: isRTL ? "right" : "left" },
+                      ]}
+                      placeholder={t("description_placeholder")}
+                      placeholderTextColor={colors.gray}
+                      value={description}
+                      onChangeText={setDescription}
+                      textAlign={isRTL ? "right" : "left"}
+                      multiline
+                      numberOfLines={3}
+                      maxLength={255}
+                    />
+                    {description.length > 0 && (
+                      <TouchableOpacity
+                        onPress={() => setDescription("")}
+                        style={styles.clearDescriptionButton}
+                      >
+                        <Ionicons
+                          name="close-circle"
+                          size={20}
+                          color={colors.gray}
+                        />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                  {description.length > 0 && (
+                    <Text style={styles.descriptionHint}>
+                      {description.length}/255 {t("characters")}
+                    </Text>
+                  )}
+                </View>
+
+                {/* Transaction Type */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>{t("transaction_type")}</Text>
+                  <View style={styles.typeContainer}>
+                    <TouchableOpacity
+                      style={[
+                        styles.typeButton,
+                        type === "debt" && styles.typeButtonActive,
+                      ]}
+                      onPress={() => setType("debt")}
+                    >
+                      <Ionicons
+                        name="trending-up"
+                        size={24}
+                        color={type === "debt" ? colors.white : colors.danger}
+                      />
+                      <Text
+                        style={[
+                          styles.typeButtonText,
+                          type === "debt" && styles.typeButtonTextActive,
+                        ]}
+                      >
+                        {t("debt")}
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[
+                        styles.typeButton,
+                        type === "payment" && styles.typeButtonActivePayment,
+                      ]}
+                      onPress={() => setType("payment")}
+                    >
+                      <Ionicons
+                        name="trending-down"
+                        size={24}
+                        color={
+                          type === "payment" ? colors.white : colors.success
+                        }
+                      />
+                      <Text
+                        style={[
+                          styles.typeButtonText,
+                          type === "payment" && styles.typeButtonTextActive,
+                        ]}
+                      >
+                        {t("payment")}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Action Buttons */}
+                <View style={styles.actionButtons}>
+                  <Button
+                    title={t("save")}
+                    onPress={handleSubmit}
+                    variant="primary"
+                    size="large"
+                    loading={loading}
+                    icon={
+                      <Ionicons
+                        name="save-outline"
+                        size={20}
+                        color={colors.white}
+                      />
+                    }
+                    style={styles.saveButton}
+                  />
+                  <Button
+                    title={t("cancel")}
+                    onPress={handleClose}
+                    variant="outline"
+                    size="large"
+                    icon={
+                      <Ionicons
+                        name="close-outline"
+                        size={20}
+                        color={colors.primary}
+                      />
+                    }
+                  />
+                </View>
+              </ScrollView>
             </View>
-          </View>
-
-          <Button
-            title={t("save")}
-            onPress={handleSubmit}
-            loading={loading}
-            style={styles.submitButton}
-          />
+            {/* </KeyboardAvoidingView> */}
+          </TouchableWithoutFeedback>
         </View>
-      </View>
+      </TouchableWithoutFeedback>
     </Modal>
   );
 };
@@ -152,13 +274,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  container: {
+  keyboardAvoidingView: {
+    width: "100%",
+    alignItems: "center",
+  },
+  modalContainer: {
     backgroundColor: colors.white,
     borderRadius: borderRadius.xl,
     padding: spacing.xl,
     width: "90%",
     maxWidth: 400,
-    ...shadows.large,
+    maxHeight: "80%",
+  },
+  scrollContent: {
+    flexGrow: 1,
   },
   header: {
     flexDirection: "row",
@@ -168,25 +297,86 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.h3,
+    flex: 1,
   },
-  customerName: {
-    ...typography.body,
-    color: colors.primary,
-    textAlign: "center",
+  closeButton: {
+    padding: spacing.xs,
+  },
+  inputGroup: {
     marginBottom: spacing.lg,
   },
-  typeSelector: {
+  label: {
+    ...typography.body,
+    fontWeight: "600",
+    marginBottom: spacing.sm,
+    color: colors.dark,
+  },
+  amountWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: colors.primary,
+    borderRadius: borderRadius.lg,
+    backgroundColor: colors.white,
+    paddingHorizontal: spacing.lg,
+  },
+  amountInput: {
+    flex: 1,
+    paddingVertical: spacing.md,
+    fontSize: 24,
+    fontWeight: "700",
+    textAlign: "center",
+    color: colors.dark,
+  },
+  currencySymbol: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: colors.primary,
+    marginLeft: spacing.sm,
+  },
+  descriptionWrapper: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.white,
+    paddingHorizontal: spacing.md,
+    position: "relative",
+  },
+  descriptionInput: {
+    flex: 1,
+    paddingVertical: spacing.md,
+    minHeight: 80,
+    fontSize: 14,
+    color: colors.dark,
+    textAlignVertical: "top",
+  },
+  clearDescriptionButton: {
+    padding: spacing.xs,
+    position: "absolute",
+    right: spacing.sm,
+    top: spacing.sm,
+  },
+  descriptionHint: {
+    fontSize: 11,
+    color: colors.gray,
+    marginTop: spacing.xs,
+    textAlign: "right",
+  },
+  typeContainer: {
     flexDirection: "row",
     gap: spacing.md,
-    marginBottom: spacing.xl,
   },
   typeButton: {
     flex: 1,
     paddingVertical: spacing.md,
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.lg,
     borderWidth: 2,
     borderColor: colors.border,
     alignItems: "center",
+    backgroundColor: colors.white,
+    gap: spacing.sm,
   },
   typeButtonActive: {
     backgroundColor: colors.danger,
@@ -198,42 +388,18 @@ const styles = StyleSheet.create({
   },
   typeButtonText: {
     ...typography.body,
-    color: colors.gray,
     fontWeight: "600",
+    color: colors.gray,
   },
   typeButtonTextActive: {
     color: colors.white,
   },
-  amountContainer: {
-    alignItems: "center",
-    marginBottom: spacing.xl,
-  },
-  amountLabel: {
-    ...typography.caption,
-    marginBottom: spacing.sm,
-  },
-  amountInputWrapper: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.background,
-  },
-  amountInput: {
-    flex: 1,
-    paddingVertical: spacing.lg,
-    fontSize: 24,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  currencySymbol: {
-    fontSize: 18,
-    color: colors.gray,
-    marginLeft: spacing.sm,
-  },
-  submitButton: {
+  actionButtons: {
+    gap: spacing.sm,
     marginTop: spacing.md,
+    marginBottom: Platform.OS === "ios" ? spacing.md : 0,
+  },
+  saveButton: {
+    marginBottom: spacing.sm,
   },
 });

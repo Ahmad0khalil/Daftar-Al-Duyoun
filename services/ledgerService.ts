@@ -88,7 +88,8 @@ export const getCustomerDetails = async (
         id,
         type,
         amount,
-        created_at
+        created_at,
+        description
       FROM transactions
       WHERE customer_id = ? AND deleted_at IS NULL
       ORDER BY created_at DESC
@@ -123,6 +124,7 @@ export const addCustomerTransaction = async (
   customerId: number,
   amount: number,
   type: "debt" | "payment",
+  description?: string | null,
 ) => {
   try {
     const signedAmount = type === "debt" ? amount : -amount;
@@ -130,10 +132,10 @@ export const addCustomerTransaction = async (
 
     await db.runAsync(
       `
-      INSERT INTO transactions (customer_id, type, amount, created_at, updated_at, is_synced)
-      VALUES (?, ?, ?, ?, ?, 0)
+      INSERT INTO transactions (customer_id, type, amount, created_at, updated_at, is_synced, description)
+      VALUES (?, ?, ?, ?, ?, 0, ?)
       `,
-      [customerId, type, signedAmount, now, now],
+      [customerId, type, signedAmount, now, now, description || null],
     );
 
     return { success: true };

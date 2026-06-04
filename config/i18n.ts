@@ -1,3 +1,33 @@
+// import i18n from "i18next";
+// import { initReactI18next } from "react-i18next";
+// import { getLocales } from "expo-localization";
+// const defaultLanguage = getLocales()[0]?.languageCode;
+// const resources = {
+//   en: {
+//     translation: require("./locales/en.json"),
+//   },
+//   ar: {
+//     translation: require("./locales/ar.json"),
+//   },
+// };
+
+// i18n.use(initReactI18next).init({
+//   resources,
+//   lng: defaultLanguage || "en",
+//   fallbackLng: "en",
+// });
+
+// const getLanguage = async () => {
+//     const storedLang = await AsyncStorage.getItem("app.language");
+//     if (storedLang && resources[storedLang]) {
+//         I18nManager.allowRTL(storedLang === "ar");
+//         I18nManager.forceRTL(storedLang === "ar");
+//         i18.changeLanguage(storedLang);
+//     }
+// };
+
+//getLanguage();
+
 export type Language = "ar" | "en";
 export type Currency = "SYP" | "USD" | "EUR" | "JOD" | "AED";
 
@@ -178,6 +208,11 @@ export const translations = {
     debt_added: "تمت إضافة الدين بنجاح",
     payment_added: "تمت إضافة الدفعة بنجاح",
     saving: "جاري حفظ المعاملة...",
+    description: "الوصف",
+    description_placeholder: "الوصف (اختياري)",
+    description_too_long: "الوصف طويل جداً، الحد الأقصى 255 حرف",
+    characters: "حروف",
+    add_transaction_for: "إضافة معاملة لـ",
 
     // Status
     debtor: "مدين",
@@ -330,6 +365,11 @@ export const translations = {
     debt_added: "Debt added successfully",
     payment_added: "Payment added successfully",
     saving: "Saving transaction...",
+    description: "Description",
+    description_placeholder: "Description (optional)",
+    description_too_long: "Description is too long, maximum 255 characters",
+    characters: "characters",
+    add_transaction_for: "Add transaction for",
 
     // Status
     debtor: "Debtor",
