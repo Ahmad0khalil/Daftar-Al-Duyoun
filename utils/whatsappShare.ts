@@ -1,12 +1,14 @@
 import * as Clipboard from "expo-clipboard";
 import { Alert, Linking, Platform } from "react-native";
 import { Language, translations } from "../config/i18n";
+import { formatLevantDate } from "./date";
 
 interface LedgerShareData {
   customerName: string;
   transactions: {
     id: number;
     date: string;
+    created_at: number;
     description: string;
     amount: number;
     type: "debt" | "payment";
@@ -24,52 +26,55 @@ export const formatLedgerForWhatsApp = (
   language: Language = "ar",
 ): string => {
   const { customerName, transactions, totalBalance, currency } = data;
-  const locale = language === "ar" ? "ar-EG" : "en-US";
+  console.log("------ data for sharing ------:", data); // Debug log
+  // Use your formatLevantDate utility for the header date as well
+  const nowTimestamp = Math.floor(Date.now() / 1000);
+  const headerDate = formatLevantDate(nowTimestamp, language);
 
-  const today = new Date();
-  const formattedDate = today.toLocaleDateString(locale, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const formatNumber = (n: number) =>
+    // Math.abs(n).toLocaleString(language === "ar" ? "ar-AE" : "en-US");
+    Math.abs(n).toLocaleString("en-US");
 
-  let message = `*${t(language, "statement_title")}*\n`;
-  message += `━━━━━━━━━━━━━━━━\n\n`;
+  let message = `🧾 *${t(language, "statement_title")}*\n`;
+  message += `━━━━━━━━━━━━━━━━━━━━\n\n`;
+
   message += `👤 *${t(language, "statement_customer")}:* ${customerName}\n`;
-  message += `📅 *${t(language, "statement_date")}:* ${formattedDate}\n\n`;
+  message += `📅 *${t(language, "statement_date")}:* ${headerDate}\n\n`;
 
-  if (transactions.length > 0) {
-    message += `📋 *${t(language, "statement_transactions")}:*\n\n`;
+  message += `📋 *${t(language, "statement_transactions")}*\n`;
+  message += `────────────────────\n`;
 
-    transactions.forEach((trans) => {
-      const transDate = trans.date ? new Date(trans.date) : new Date();
-      const shortDate = transDate.toLocaleDateString(locale, {
-        month: "numeric",
-        day: "numeric",
-      });
+  if (transactions.length === 0) {
+    message += `${t(language, "no_transactions")}\n\n`;
+  } else {
+    transactions.forEach((t) => {
+      // Use your utility for the transaction date
+      const shortDate = formatLevantDate(t.created_at, language);
+      const sign = t.type === "debt" ? "+" : "-";
+      const amount = formatNumber(t.amount);
+      const description = t.description || ""; // Handle optional description
 
-      const sign = trans.type === "debt" ? "+" : "-";
-      const formattedAmount = Math.abs(trans.amount).toLocaleString();
-
-      message += `• ${shortDate} - ${trans.description}\n`;
-      message += `  ${sign}${formattedAmount} ${currency}\n\n`;
+      message += `${shortDate}  |  ${description}\n`;
+      message += `${sign}${amount} ${currency}\n`;
+      message += `────────────────────\n`;
     });
   }
 
-  message += `━━━━━━━━━━━━━━━━\n`;
-  const totalSign = totalBalance >= 0 ? "+" : "";
-  const formattedTotal = Math.abs(totalBalance).toLocaleString();
-  message += `💰 *${t(language, "statement_balance")}:* ${totalSign}${formattedTotal} ${currency}\n`;
+  message += `\n💰 *${t(language, "statement_balance")}:* `;
+
+  const balanceSign = totalBalance > 0 ? "+" : totalBalance < 0 ? "-" : "";
+  message += `${balanceSign}${formatNumber(totalBalance)} ${currency}\n\n`;
 
   if (totalBalance > 0) {
-    message += `\n⚠️ ${t(language, "please_pay")}\n`;
+    message += `⚠️ ${t(language, "please_pay")}\n`;
   } else if (totalBalance < 0) {
-    message += `\n✅ ${t(language, "credit_balance")}\n`;
+    message += `✅ ${t(language, "credit_balance")}\n`;
   } else {
-    message += `\n✅ ${t(language, "account_balanced")}\n`;
+    message += `✅ ${t(language, "account_balanced")}\n`;
   }
 
-  message += `\n📱 _${t(language, "statement_footer")}_`;
+  message += `\n━━━━━━━━━━━━━━━━━━━━\n`;
+  message += `📱 _${t(language, "statement_footer")}_`;
 
   return message;
 };

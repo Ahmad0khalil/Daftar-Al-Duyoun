@@ -14,18 +14,17 @@ import {
 import { useCurrency } from "../../../context/CurrencyContext";
 import { useLanguage } from "../../../context/LanguageContext";
 import { Button } from "../../components/common/Button";
-import { SafeScreen } from "../../components/common/SafeScreen";
 import { Card } from "../../components/common/Card";
 import { EmptyState } from "../../components/common/EmptyState";
 import { LoadingSpinner } from "../../components/common/LoadingSpinner";
+import { SafeScreen } from "../../components/common/SafeScreen";
 import { StatCard } from "../../components/stats/StatCard";
 import { TransactionCard } from "../../components/transactions/TransactionCard";
 import {
   borderRadius,
   colors,
   getTypography,
-  shadows,
-  spacing,
+  spacing
 } from "../../constants/theme";
 import { useDashboard } from "../../hooks/useDashboard";
 
@@ -112,7 +111,7 @@ export default function Dashboard() {
       <LinearGradient
         colors={[colors.primary, colors.primaryDark]}
         start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
+        end={{ x: 100, y: 1 }}
         style={styles.headerGradient}
       >
         <View style={styles.header}>
