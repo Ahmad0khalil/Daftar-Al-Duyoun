@@ -1,4 +1,7 @@
 // app/(tabs)/settings.tsx
+import { currencies, Currency, Language } from "@/config/i18n";
+import { useCurrency } from "@/context/CurrencyContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { Ionicons } from "@expo/vector-icons";
 import {
   I18nManager,
@@ -8,9 +11,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { currencies, Currency, Language } from "../../../config/i18n";
-import { useCurrency } from "../../../context/CurrencyContext";
-import { useLanguage } from "../../../context/LanguageContext";
 import { colors, spacing, typography } from "../../constants/theme";
 
 export default function SettingsScreen() {

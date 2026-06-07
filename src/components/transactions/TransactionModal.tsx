@@ -12,8 +12,8 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
-import { useCurrency } from "../../../context/CurrencyContext";
-import { useLanguage } from "../../../context/LanguageContext";
+import { useCurrency } from "@/context/CurrencyContext";
+import { useLanguage } from "@/context/LanguageContext";
 import {
   borderRadius,
   colors,

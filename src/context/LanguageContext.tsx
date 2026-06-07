@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { I18nManager } from "react-native";
 
-import { Language, LanguageContextType, translations } from "../config/i18n";
-import { storage, STORAGE_KEYS } from "../config/storage";
+import { Language, LanguageContextType, translations } from "@/config/i18n";
+import { storage, STORAGE_KEYS } from "@/config/storage";
 
 const LanguageContext = createContext<LanguageContextType | undefined>(
   undefined,

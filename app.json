@@ -29,6 +29,7 @@
     "plugins": [
       "expo-localization",
       "expo-router",
+      "expo-localization",
       [
         "expo-splash-screen",
         {
@@ -38,8 +39,16 @@
             "imageWidth": 76
           }
         }
-      ]
+      ],
+      "expo-font",
+      "expo-image",
+      "expo-secure-store",
+      "expo-sqlite",
+      "expo-web-browser"
     ],
+    "extra": {
+      "supportsRTL": true
+    },
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

@@ -1,36 +1,36 @@
+import { useCurrency } from "@/context/CurrencyContext";
+import { useLanguage } from "@/context/LanguageContext";
+import { useToast } from "@/context/ToastContext";
+import {
+    addCustomerTransaction,
+    CustomerDetails,
+    deleteCustomer,
+    deleteTransaction,
+    getCustomerDetails,
+} from "@/services/ledgerService";
+import {
+    formatLedgerForWhatsApp,
+    shareViaWhatsApp,
+} from "@/utils/whatsappShare";
 import { Ionicons } from "@expo/vector-icons";
 import {
-  router,
-  useFocusEffect,
-  useLocalSearchParams,
-  useNavigation,
+    router,
+    useFocusEffect,
+    useLocalSearchParams,
+    useNavigation,
 } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import {
-  Alert,
-  RefreshControl,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Alert,
+    RefreshControl,
+    ScrollView,
+    Share,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
-import { useCurrency } from "../../../../context/CurrencyContext";
-import { useLanguage } from "../../../../context/LanguageContext";
-import { useToast } from "../../../../context/ToastContext";
-import {
-  addCustomerTransaction,
-  CustomerDetails,
-  deleteCustomer,
-  deleteTransaction,
-  getCustomerDetails,
-} from "../../../../services/ledgerService";
-import {
-  formatLedgerForWhatsApp,
-  shareViaWhatsApp,
-} from "../../../../utils/whatsappShare";
 import { Card } from "../../../components/common/Card";
 import { EmptyState } from "../../../components/common/EmptyState";
 import { LoadingSpinner } from "../../../components/common/LoadingSpinner";
@@ -41,10 +41,10 @@ import { StatCard } from "../../../components/stats/StatCard";
 import { TransactionCard } from "../../../components/transactions/TransactionCard";
 import { TransactionModal } from "../../../components/transactions/TransactionModal";
 import {
-  borderRadius,
-  colors,
-  shadows,
-  spacing,
+    borderRadius,
+    colors,
+    shadows,
+    spacing,
 } from "../../../constants/theme";
 
 export default function CustomerDetailsScreen() {

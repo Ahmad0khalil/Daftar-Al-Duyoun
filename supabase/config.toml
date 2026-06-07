@@ -1,0 +1,10 @@
+[project]
+id = "your-project-ref"
+name = "daftar-al-duyoun"
+
+[db]
+port = 54322
+major_version = 15
+
+[api]
+port = 54321

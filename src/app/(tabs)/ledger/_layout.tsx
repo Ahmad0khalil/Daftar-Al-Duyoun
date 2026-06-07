@@ -1,5 +1,5 @@
+import { useLanguage } from "@/context/LanguageContext";
 import { Stack } from "expo-router";
-import { useLanguage } from "../../../../context/LanguageContext";
 import { colors } from "../../../constants/theme";
 
 export default function LedgerLayout() {

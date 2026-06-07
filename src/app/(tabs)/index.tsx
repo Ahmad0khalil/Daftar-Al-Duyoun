@@ -1,4 +1,6 @@
 // app/(tabs)/index.tsx (Dashboard)
+import { useCurrency } from "@/context/CurrencyContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -11,8 +13,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useCurrency } from "../../../context/CurrencyContext";
-import { useLanguage } from "../../../context/LanguageContext";
 import { Button } from "../../components/common/Button";
 import { Card } from "../../components/common/Card";
 import { EmptyState } from "../../components/common/EmptyState";
@@ -163,7 +163,7 @@ export default function Dashboard() {
             {/* Compact inline summary */}
             <View style={styles.inlineSummary}>
               <View style={styles.inlineItem}>
-                <Text style={[styles.inlineValue, { color: colors.danger }]}>
+                <Text style={styles.inlineValue}>
                   {formatCurrency(summary.total_debts)}
                 </Text>
                 <Text style={styles.inlineLabel}>{t("total_debts")}</Text>

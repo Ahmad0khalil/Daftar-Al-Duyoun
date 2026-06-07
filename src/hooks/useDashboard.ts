@@ -1,9 +1,9 @@
-import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
 import {
   getDashboardSummary,
   getRecentTransactions,
-} from "../../services/dashboardService";
+} from "@/services/dashboardService";
+import { useSQLiteContext } from "expo-sqlite";
+import { useCallback, useState } from "react";
 
 export interface DashboardSummary {
   total_debts: number;

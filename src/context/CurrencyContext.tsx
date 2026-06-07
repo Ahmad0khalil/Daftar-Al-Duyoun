@@ -1,12 +1,12 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { Alert } from "react-native";
 import {
     currencies,
     Currency,
     CurrencyConfig,
     CurrencyContextType,
-} from "../config/i18n";
-import { storage, STORAGE_KEYS } from "../config/storage";
+} from "@/config/i18n";
+import { storage, STORAGE_KEYS } from "@/config/storage";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { Alert } from "react-native";
 
 const CurrencyContext = createContext<CurrencyContextType | undefined>(
   undefined,

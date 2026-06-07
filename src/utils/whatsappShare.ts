@@ -1,6 +1,6 @@
+import { Language, translations } from "@/config/i18n";
 import * as Clipboard from "expo-clipboard";
 import { Alert, Linking, Platform } from "react-native";
-import { Language, translations } from "../config/i18n";
 import { formatLevantDate } from "./date";
 
 interface LedgerShareData {
