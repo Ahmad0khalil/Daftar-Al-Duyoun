@@ -1,25 +1,25 @@
+import { useCurrency } from "@/context/CurrencyContext";
+import { useLanguage } from "@/context/LanguageContext";
+import { useToast } from "@/context/ToastContext";
+import {
+    CustomerSummary,
+    deleteCustomer,
+    getLedgerData,
+} from "@/services/ledgerService";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import {
-  Alert,
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  useWindowDimensions,
+    Alert,
+    FlatList,
+    RefreshControl,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+    useWindowDimensions,
 } from "react-native";
-import { useCurrency } from "../../../../context/CurrencyContext";
-import { useLanguage } from "../../../../context/LanguageContext";
-import { useToast } from "../../../../context/ToastContext";
-import {
-  CustomerSummary,
-  deleteCustomer,
-  getLedgerData,
-} from "../../../../services/ledgerService";
 import { Card } from "../../../components/common/Card";
 import { EmptyState } from "../../../components/common/EmptyState";
 import { LoadingSpinner } from "../../../components/common/LoadingSpinner";

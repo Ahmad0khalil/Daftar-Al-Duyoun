@@ -13,10 +13,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useCurrency } from "../../context/CurrencyContext";
-import { useLanguage } from "../../context/LanguageContext";
-import { useToast } from "../../context/ToastContext";
-import { addTransaction } from "../../services/transactionService";
+import { useCurrency } from "@/context/CurrencyContext";
+import { useLanguage } from "@/context/LanguageContext";
+import { useToast } from "@/context/ToastContext";
+import { addTransaction } from "@/services/transactionService";
 import { Button } from "../components/common/Button";
 import { Card } from "../components/common/Card";
 import { LoadingSpinner } from "../components/common/LoadingSpinner";

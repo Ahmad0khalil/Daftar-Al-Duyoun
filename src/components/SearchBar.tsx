@@ -1,7 +1,7 @@
 // components/SearchBar.tsx
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
-import { useLanguage } from "../../context/LanguageContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { borderRadius, colors, spacing } from "../constants/theme";
 
 interface SearchBarProps {

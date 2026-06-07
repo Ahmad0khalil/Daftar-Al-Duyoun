@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { RectButton } from "react-native-gesture-handler";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
-import { useLanguage } from "../../../context/LanguageContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { colors, spacing } from "../../constants/theme";
 import { CustomerCard } from "./CustomerCard";
 

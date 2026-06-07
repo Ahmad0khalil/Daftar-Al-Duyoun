@@ -9,10 +9,10 @@ import { SQLiteProvider } from "expo-sqlite";
 import { ActivityIndicator, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { CurrencyProvider } from "../../context/CurrencyContext";
-import { LanguageProvider } from "../../context/LanguageContext";
-import { ToastProvider } from "../../context/ToastContext";
-import { initDatabase } from "../../db/database";
+import { CurrencyProvider } from "@/context/CurrencyContext";
+import { LanguageProvider } from "@/context/LanguageContext";
+import { ToastProvider } from "@/context/ToastContext";
+import { initDatabase } from "@/db/database";
 import { colors } from "../constants/theme";
 
 export default function RootLayout() {
