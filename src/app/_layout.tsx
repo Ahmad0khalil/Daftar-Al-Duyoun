@@ -1,3 +1,4 @@
+import { DirectionWrapper } from "@/components/common/DirectionWrapper";
 import { colors } from "@/constants/theme";
 import { CurrencyProvider } from "@/context/CurrencyContext";
 import { LanguageProvider } from "@/context/LanguageContext";
@@ -39,7 +40,9 @@ export default function RootLayout() {
           <LanguageProvider>
             <CurrencyProvider>
               <ToastProvider>
-                <Slot />
+                <DirectionWrapper>
+                  <Slot />
+                </DirectionWrapper>
               </ToastProvider>
             </CurrencyProvider>
           </LanguageProvider>

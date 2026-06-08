@@ -14,6 +14,7 @@
       "supportsRTL": true
     },
     "android": {
+      "supportsRtl": true,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -46,9 +47,6 @@
       "expo-sqlite",
       "expo-web-browser"
     ],
-    "extra": {
-      "supportsRTL": true
-    },
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

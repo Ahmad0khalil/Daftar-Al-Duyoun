@@ -25,13 +25,10 @@ export default function SettingsScreen() {
   const currencyList: Currency[] = ["SYP", "USD", "EUR", "JOD", "AED"];
 
   const syncRTL = (shouldBeRTL: boolean) => {
-    console.log("shouldBeRTL:", shouldBeRTL);
-    console.log("current RTL:", I18nManager.isRTL);
 
     I18nManager.allowRTL(shouldBeRTL);
     I18nManager.forceRTL(shouldBeRTL);
 
-    console.log("after forceRTL:", I18nManager.isRTL);
   };
   syncRTL(isRTL);
   return (

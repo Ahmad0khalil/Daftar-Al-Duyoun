@@ -1,4 +1,5 @@
-// components/transactions/TransactionModal.tsx
+import { useCurrency } from "@/context/CurrencyContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
@@ -12,8 +13,6 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
-import { useCurrency } from "@/context/CurrencyContext";
-import { useLanguage } from "@/context/LanguageContext";
 import {
   borderRadius,
   colors,

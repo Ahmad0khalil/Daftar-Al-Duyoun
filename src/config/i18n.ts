@@ -1,32 +1,17 @@
-// import i18n from "i18next";
-// import { initReactI18next } from "react-i18next";
-// import { getLocales } from "expo-localization";
-// const defaultLanguage = getLocales()[0]?.languageCode;
-// const resources = {
-//   en: {
-//     translation: require("./locales/en.json"),
-//   },
-//   ar: {
-//     translation: require("./locales/ar.json"),
-//   },
-// };
+export const RTL_LANGUAGES: Language[] = ["ar"];
 
-// i18n.use(initReactI18next).init({
-//   resources,
-//   lng: defaultLanguage || "en",
-//   fallbackLng: "en",
-// });
+export const isRTL = (lang: Language): boolean => {
+  return RTL_LANGUAGES.includes(lang);
+};
 
-// const getLanguage = async () => {
-//     const storedLang = await AsyncStorage.getItem("app.language");
-//     if (storedLang && resources[storedLang]) {
-//         I18nManager.allowRTL(storedLang === "ar");
-//         I18nManager.forceRTL(storedLang === "ar");
-//         i18.changeLanguage(storedLang);
-//     }
-// };
+export const getTextAlign = (lang: Language): "left" | "right" => {
+  return isRTL(lang) ? "right" : "left";
+};
 
-//getLanguage();
+export const getFlexDirection = (lang: Language): "row" | "row-reverse" => {
+  return isRTL(lang) ? "row-reverse" : "row";
+};
+
 
 export type Language = "ar" | "en";
 export type Currency = "SYP" | "USD" | "EUR" | "JOD" | "AED";
