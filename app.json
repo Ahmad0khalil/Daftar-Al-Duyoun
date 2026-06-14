@@ -8,10 +8,17 @@
     "scheme": "testapp3",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "infoPlist": {
+        "ExpoLocalization_supportsRTL": true
+      }
     },
     "extra": {
-      "supportsRTL": true
+      "supportsRTL": true,
+      "router": {},
+      "eas": {
+        "projectId": "ab06678c-3e52-41f6-b1f7-9a41e0154caf"
+      }
     },
     "android": {
       "supportsRtl": true,
@@ -21,7 +28,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.ahmad.khalil.testapp3"
     },
     "web": {
       "output": "static",
