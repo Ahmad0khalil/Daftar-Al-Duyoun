@@ -1,4 +1,3 @@
-// app/(tabs)/settings.tsx
 import { currencies, Currency, Language } from "@/config/i18n";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -22,13 +21,11 @@ export default function SettingsScreen() {
     { code: "en", name: t("english") },
   ];
 
-  const currencyList: Currency[] = ["SYP", "USD", "EUR", "JOD", "AED"];
+  const currencyList: Currency[] = ["SYP", "USD", "TRY"];
 
   const syncRTL = (shouldBeRTL: boolean) => {
-
     I18nManager.allowRTL(shouldBeRTL);
     I18nManager.forceRTL(shouldBeRTL);
-
   };
   syncRTL(isRTL);
   return (
