@@ -16,7 +16,6 @@ export const initDatabase = async (db: SQLiteDatabase) => {
         name TEXT NOT NULL UNIQUE,
         created_at INTEGER DEFAULT (strftime('%s', 'now')),
         updated_at INTEGER DEFAULT (strftime('%s', 'now')),
-        deleted_at INTEGER DEFAULT NULL,
         is_synced INTEGER DEFAULT 0
       );
     `);
@@ -25,7 +24,6 @@ export const initDatabase = async (db: SQLiteDatabase) => {
     await db.execAsync(`
       CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_active_customer_name 
       ON customers(name) 
-      WHERE deleted_at IS NULL;
     `);
 
     // Create transactions table
@@ -38,7 +36,6 @@ export const initDatabase = async (db: SQLiteDatabase) => {
         description TEXT,
         created_at INTEGER DEFAULT (strftime('%s', 'now')),
         updated_at INTEGER DEFAULT (strftime('%s', 'now')),
-        deleted_at INTEGER DEFAULT NULL,
         is_synced INTEGER DEFAULT 0,
         FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
       );
