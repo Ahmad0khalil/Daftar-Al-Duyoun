@@ -1,3 +1,14 @@
+import { Button } from "@/components/common/Button";
+import { Card } from "@/components/common/Card";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { SafeScreen } from "@/components/common/SafeScreen";
+import {
+  borderRadius,
+  colors,
+  shadows,
+  spacing,
+  typography,
+} from "@/constants/theme";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useToast } from "@/context/ToastContext";
@@ -17,17 +28,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Button } from "../components/common/Button";
-import { Card } from "../components/common/Card";
-import { LoadingSpinner } from "../components/common/LoadingSpinner";
-import { SafeScreen } from "../components/common/SafeScreen";
-import {
-  borderRadius,
-  colors,
-  shadows,
-  spacing,
-  typography,
-} from "../constants/theme";
 
 export default function AddTransactionScreen() {
   const db = useSQLiteContext();

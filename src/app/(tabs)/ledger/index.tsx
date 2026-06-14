@@ -1,3 +1,10 @@
+import { Card } from "@/components/common/Card";
+import { EmptyState } from "@/components/common/EmptyState";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { SwipeableCustomerCard } from "@/components/customers/SwipeableCustomerCard";
+import { FloatingButton } from "@/components/FloatingButton";
+import { SearchBar } from "@/components/SearchBar";
+import { borderRadius, colors, spacing } from "@/constants/theme";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useToast } from "@/context/ToastContext";
@@ -20,13 +27,6 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { Card } from "../../../components/common/Card";
-import { EmptyState } from "../../../components/common/EmptyState";
-import { LoadingSpinner } from "../../../components/common/LoadingSpinner";
-import { SwipeableCustomerCard } from "../../../components/customers/SwipeableCustomerCard";
-import { FloatingButton } from "../../../components/FloatingButton";
-import { SearchBar } from "../../../components/SearchBar";
-import { borderRadius, colors, spacing } from "../../../constants/theme";
 
 export default function LedgerScreen() {
   const db = useSQLiteContext();

@@ -1,3 +1,13 @@
+import { Card } from "@/components/common/Card";
+import { EmptyState } from "@/components/common/EmptyState";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { SafeScreen } from "@/components/common/SafeScreen";
+import { CustomerHeader } from "@/components/customers/CustomerHeader";
+import { FloatingButton } from "@/components/FloatingButton";
+import { StatCard } from "@/components/stats/StatCard";
+import { TransactionCard } from "@/components/transactions/TransactionCard";
+import { TransactionModal } from "@/components/transactions/TransactionModal";
+import { borderRadius, colors, shadows, spacing } from "@/constants/theme";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useToast } from "@/context/ToastContext";
@@ -31,21 +41,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Card } from "../../../components/common/Card";
-import { EmptyState } from "../../../components/common/EmptyState";
-import { LoadingSpinner } from "../../../components/common/LoadingSpinner";
-import { SafeScreen } from "../../../components/common/SafeScreen";
-import { CustomerHeader } from "../../../components/customers/CustomerHeader";
-import { FloatingButton } from "../../../components/FloatingButton";
-import { StatCard } from "../../../components/stats/StatCard";
-import { TransactionCard } from "../../../components/transactions/TransactionCard";
-import { TransactionModal } from "../../../components/transactions/TransactionModal";
-import {
-  borderRadius,
-  colors,
-  shadows,
-  spacing,
-} from "../../../constants/theme";
 
 export default function CustomerDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

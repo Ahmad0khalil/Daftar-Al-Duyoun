@@ -1,3 +1,4 @@
+import { borderRadius, colors, spacing, typography } from "@/constants/theme";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { Ionicons } from "@expo/vector-icons";
@@ -13,12 +14,6 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
-import {
-  borderRadius,
-  colors,
-  spacing,
-  typography,
-} from "../../constants/theme";
 import { Button } from "../common/Button";
 
 interface TransactionModalProps {

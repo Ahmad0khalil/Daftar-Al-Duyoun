@@ -1,6 +1,6 @@
+import { colors } from "@/constants/theme";
 import { useLanguage } from "@/context/LanguageContext";
 import { Stack } from "expo-router";
-import { colors } from "../../../constants/theme";
 
 export default function LedgerLayout() {
   const { t } = useLanguage();

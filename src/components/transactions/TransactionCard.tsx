@@ -1,15 +1,15 @@
-import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { useCurrency } from "@/context/CurrencyContext";
-import { useLanguage } from "@/context/LanguageContext";
-import { formatDate } from "@/utils/formatters";
 import {
   borderRadius,
   colors,
   shadows,
   spacing,
   typography,
-} from "../../constants/theme";
+} from "@/constants/theme";
+import { useCurrency } from "@/context/CurrencyContext";
+import { useLanguage } from "@/context/LanguageContext";
+import { formatDate } from "@/utils/formatters";
+import { Ionicons } from "@expo/vector-icons";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface Transaction {
   id: number;

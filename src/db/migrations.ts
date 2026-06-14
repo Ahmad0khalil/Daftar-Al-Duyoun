@@ -1,4 +1,3 @@
-// db/migrations.ts
 import { SQLiteDatabase } from "expo-sqlite";
 
 export const migrateDatabase = async (db: SQLiteDatabase) => {

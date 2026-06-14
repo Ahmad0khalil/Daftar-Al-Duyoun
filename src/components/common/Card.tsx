@@ -1,5 +1,5 @@
+import { borderRadius, colors, shadows, spacing } from "@/constants/theme";
 import { StyleSheet, View, ViewProps } from "react-native";
-import { borderRadius, colors, shadows, spacing } from "../../constants/theme";
 
 interface CardProps extends ViewProps {
   variant?: "default" | "elevated" | "outlined";

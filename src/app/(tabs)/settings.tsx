@@ -1,4 +1,5 @@
 import { currencies, Currency, Language } from "@/config/i18n";
+import { colors, spacing, typography } from "@/constants/theme";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,7 +11,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { colors, spacing, typography } from "../../constants/theme";
 
 export default function SettingsScreen() {
   const { t, language, setLanguage, isRTL } = useLanguage();

@@ -1,3 +1,4 @@
+import { colors, spacing } from "@/constants/theme";
 import { useLanguage } from "@/context/LanguageContext";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useRef, useState } from "react";
@@ -9,7 +10,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { colors, spacing } from "../../constants/theme";
 import { CustomerCard } from "./CustomerCard";
 
 const SWIPE_THRESHOLD = 60;
@@ -51,14 +51,14 @@ export const SwipeableCustomerCard: React.FC<SwipeableCustomerCardProps> = ({
       onPanResponderMove: (_, { dx }) => {
         const rtl = isRTLRef.current;
         const normalizedDx = rtl ? -dx : dx;
-      
+
         if (!isOpen.current) {
           if (normalizedDx < 0) {
             // raw dx for the actual position, not normalizedDx
             translateX.setValue(
               rtl
-                ? Math.min(dx, ACTION_WIDTH + 10)   // RTL: positive values
-                : Math.max(dx, -(ACTION_WIDTH + 10)) // LTR: negative values
+                ? Math.min(dx, ACTION_WIDTH + 10) // RTL: positive values
+                : Math.max(dx, -(ACTION_WIDTH + 10)), // LTR: negative values
             );
           }
         } else {
@@ -67,17 +67,19 @@ export const SwipeableCustomerCard: React.FC<SwipeableCustomerCardProps> = ({
             translateX.setValue(Math.max(0, Math.min(next, ACTION_WIDTH + 10)));
           } else {
             const next = -ACTION_WIDTH + dx;
-            translateX.setValue(Math.min(0, Math.max(next, -(ACTION_WIDTH + 10))));
+            translateX.setValue(
+              Math.min(0, Math.max(next, -(ACTION_WIDTH + 10))),
+            );
           }
         }
       },
       onPanResponderRelease: (_, { dx }) => {
         const rtl = isRTLRef.current;
         const normalizedDx = rtl ? -dx : dx;
-      
+
         const shouldOpen = normalizedDx < -SWIPE_THRESHOLD;
         const shouldClose = normalizedDx > SWIPE_THRESHOLD / 2;
-      
+
         if (isOpen.current && shouldClose) {
           closeAction();
         } else if (!isOpen.current && shouldOpen) {
@@ -89,7 +91,7 @@ export const SwipeableCustomerCard: React.FC<SwipeableCustomerCardProps> = ({
       onPanResponderTerminate: () => {
         isOpen.current ? openAction() : closeAction();
       },
-    })
+    }),
   ).current;
 
   const openAction = () => {
@@ -130,12 +132,7 @@ export const SwipeableCustomerCard: React.FC<SwipeableCustomerCardProps> = ({
       onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}
     >
       {actionHeight > 0 && (
-        <View
-          style={[
-            styles.actionContainer,
-            { height: actionHeight },
-          ]}
-        >
+        <View style={[styles.actionContainer, { height: actionHeight }]}>
           <TouchableOpacity
             style={styles.deleteButton}
             onPress={handleDelete}

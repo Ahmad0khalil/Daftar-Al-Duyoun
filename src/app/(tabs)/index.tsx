@@ -1,6 +1,19 @@
-// app/(tabs)/index.tsx (Dashboard)
+import { Button } from "@/components/common/Button";
+import { Card } from "@/components/common/Card";
+import { EmptyState } from "@/components/common/EmptyState";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { SafeScreen } from "@/components/common/SafeScreen";
+import { StatCard } from "@/components/stats/StatCard";
+import { TransactionCard } from "@/components/transactions/TransactionCard";
+import {
+  borderRadius,
+  colors,
+  getTypography,
+  spacing,
+} from "@/constants/theme";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { useDashboard } from "@/hooks/useDashboard";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -13,20 +26,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Button } from "../../components/common/Button";
-import { Card } from "../../components/common/Card";
-import { EmptyState } from "../../components/common/EmptyState";
-import { LoadingSpinner } from "../../components/common/LoadingSpinner";
-import { SafeScreen } from "../../components/common/SafeScreen";
-import { StatCard } from "../../components/stats/StatCard";
-import { TransactionCard } from "../../components/transactions/TransactionCard";
-import {
-  borderRadius,
-  colors,
-  getTypography,
-  spacing,
-} from "../../constants/theme";
-import { useDashboard } from "../../hooks/useDashboard";
 
 export default function Dashboard() {
   const router = useRouter();
