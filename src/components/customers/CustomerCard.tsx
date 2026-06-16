@@ -1,7 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { Ionicons } from "@expo/vector-icons";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import {
   borderRadius,
   colors,
@@ -49,14 +49,14 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
       : t("balanced");
 
   const getAvatarColor = () => {
-    const colors_list = [
+    const colorsList = [
       colors.primary,
       colors.secondary,
       colors.success,
       colors.warning,
       colors.danger,
     ];
-    return colors_list[name.length % colors_list.length];
+    return colorsList[name.length % colorsList.length];
   };
 
   return (
@@ -66,9 +66,11 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
       onLongPress={onLongPress}
       activeOpacity={0.7}
     >
-      <View style={styles.leftSection}>
+      <View style={styles.startSection}>
         <View style={[styles.avatar, { backgroundColor: getAvatarColor() }]}>
-          <Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text>
+          <Text style={styles.avatarText}>
+            {name.charAt(0).toUpperCase()}
+          </Text>
         </View>
         <View style={styles.info}>
           <Text style={styles.name} numberOfLines={1}>
@@ -86,10 +88,11 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
       </View>
 
       {showBalance && (
-        <View style={styles.rightSection}>
+        <View style={styles.endSection}>
           <Text style={[styles.balance, { color: balanceColor }]}>
             {formatCurrency(Math.abs(balance))}
           </Text>
+          {/* chevron is the only thing that needs manual RTL handling */}
           <Ionicons
             name={isRTL ? "chevron-back" : "chevron-forward"}
             size={20}
@@ -103,7 +106,7 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: "row",
+    flexDirection: "row", // auto-flipped by direction prop
     justifyContent: "space-between",
     alignItems: "center",
     backgroundColor: colors.white,
@@ -112,8 +115,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     ...shadows.small,
   },
-  leftSection: {
-    flexDirection: "row",
+  startSection: {
+    flexDirection: "row", // auto-flipped by direction prop
     alignItems: "center",
     flex: 1,
     gap: spacing.md,
@@ -139,7 +142,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   badge: {
-    flexDirection: "row",
+    flexDirection: "row", // auto-flipped by direction prop
     alignItems: "center",
     gap: 4,
   },
@@ -147,7 +150,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "500",
   },
-  rightSection: {
+  endSection: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,

@@ -1,16 +1,16 @@
-// app/(tabs)/settings.tsx
 import { currencies, Currency, Language } from "@/config/i18n";
+import { colors, spacing, typography } from "@/constants/theme";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { Ionicons } from "@expo/vector-icons";
 import {
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  I18nManager,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import { colors, spacing, typography } from "../../constants/theme";
 
 export default function SettingsScreen() {
   const { t, language, setLanguage, isRTL } = useLanguage();
@@ -21,8 +21,13 @@ export default function SettingsScreen() {
     { code: "en", name: t("english") },
   ];
 
-  const currencyList: Currency[] = ["SYP", "USD", "EUR", "JOD", "AED"];
+  const currencyList: Currency[] = ["SYP", "USD", "TRY"];
 
+  const syncRTL = (shouldBeRTL: boolean) => {
+    I18nManager.allowRTL(shouldBeRTL);
+    I18nManager.forceRTL(shouldBeRTL);
+  };
+  syncRTL(isRTL);
   return (
     <ScrollView style={styles.container}>
       {/* Language Section */}

@@ -1,3 +1,4 @@
+import { borderRadius, colors, shadows, spacing } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
 import React, {
   createContext,
@@ -6,14 +7,8 @@ import React, {
   useRef,
   useState,
 } from "react";
-import {
-  Animated,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Animated, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, borderRadius, shadows, spacing } from "@/constants/theme";
 
 type ToastType = "success" | "error" | "info";
 
@@ -122,7 +117,12 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({
           ]}
           pointerEvents="none"
         >
-          <View style={[styles.toast, { borderStartColor: getAccent(), borderStartWidth: 4 }]}>
+          <View
+            style={[
+              styles.toast,
+              { borderStartColor: getAccent(), borderStartWidth: 4 },
+            ]}
+          >
             <Ionicons name={getIcon()} size={22} color={getAccent()} />
             <Text style={styles.message} numberOfLines={2}>
               {toast.message}

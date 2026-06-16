@@ -1,32 +1,32 @@
+import { Card } from "@/components/common/Card";
+import { EmptyState } from "@/components/common/EmptyState";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { SwipeableCustomerCard } from "@/components/customers/SwipeableCustomerCard";
+import { FloatingButton } from "@/components/FloatingButton";
+import { SearchBar } from "@/components/SearchBar";
+import { borderRadius, colors, spacing } from "@/constants/theme";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useToast } from "@/context/ToastContext";
 import {
-    CustomerSummary,
-    deleteCustomer,
-    getLedgerData,
+  CustomerSummary,
+  deleteCustomer,
+  getLedgerData,
 } from "@/services/ledgerService";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import {
-    Alert,
-    FlatList,
-    RefreshControl,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-    useWindowDimensions,
+  Alert,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
 } from "react-native";
-import { Card } from "../../../components/common/Card";
-import { EmptyState } from "../../../components/common/EmptyState";
-import { LoadingSpinner } from "../../../components/common/LoadingSpinner";
-import { SwipeableCustomerCard } from "../../../components/customers/SwipeableCustomerCard";
-import { FloatingButton } from "../../../components/FloatingButton";
-import { SearchBar } from "../../../components/SearchBar";
-import { borderRadius, colors, spacing } from "../../../constants/theme";
 
 export default function LedgerScreen() {
   const db = useSQLiteContext();
@@ -54,7 +54,7 @@ export default function LedgerScreen() {
       setCustomers(data);
       applyFilters(data, searchQuery, selectedFilter);
 
-      // 🔥 force remount of FlatList items
+      // force remount of FlatList items
       setListKey((prev) => prev + 1);
     } catch (error) {
       console.error("Error loading ledger data:", error);

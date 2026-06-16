@@ -1,9 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "react-native";
 
+import { colors } from "@/constants/theme";
 import { useLanguage } from "@/context/LanguageContext";
 import { Tabs } from "expo-router";
-import { colors } from "../../constants/theme";
 
 export default function TabLayout() {
   const { t, isRTL } = useLanguage();

@@ -1,6 +1,6 @@
+import { borderRadius, colors, shadows, spacing } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
-import { borderRadius, colors, shadows, spacing } from "../../constants/theme";
 
 interface StatCardProps {
   title: string;

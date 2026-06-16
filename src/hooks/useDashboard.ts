@@ -19,6 +19,7 @@ export interface RecentTransaction {
   customer_name: string;
   type: "debt" | "payment";
   amount: number;
+  description?: string;
   created_at: number;
 }
 

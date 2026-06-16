@@ -1,51 +1,46 @@
+import { Card } from "@/components/common/Card";
+import { EmptyState } from "@/components/common/EmptyState";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { SafeScreen } from "@/components/common/SafeScreen";
+import { CustomerHeader } from "@/components/customers/CustomerHeader";
+import { FloatingButton } from "@/components/FloatingButton";
+import { StatCard } from "@/components/stats/StatCard";
+import { TransactionCard } from "@/components/transactions/TransactionCard";
+import { TransactionModal } from "@/components/transactions/TransactionModal";
+import { borderRadius, colors, shadows, spacing } from "@/constants/theme";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useToast } from "@/context/ToastContext";
 import {
-    addCustomerTransaction,
-    CustomerDetails,
-    deleteCustomer,
-    deleteTransaction,
-    getCustomerDetails,
+  addCustomerTransaction,
+  CustomerDetails,
+  deleteCustomer,
+  deleteTransaction,
+  getCustomerDetails,
 } from "@/services/ledgerService";
 import {
-    formatLedgerForWhatsApp,
-    shareViaWhatsApp,
+  formatLedgerForWhatsApp,
+  shareViaWhatsApp,
 } from "@/utils/whatsappShare";
 import { Ionicons } from "@expo/vector-icons";
 import {
-    router,
-    useFocusEffect,
-    useLocalSearchParams,
-    useNavigation,
+  router,
+  useFocusEffect,
+  useLocalSearchParams,
+  useNavigation,
 } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import {
-    Alert,
-    RefreshControl,
-    ScrollView,
-    Share,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  RefreshControl,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import { Card } from "../../../components/common/Card";
-import { EmptyState } from "../../../components/common/EmptyState";
-import { LoadingSpinner } from "../../../components/common/LoadingSpinner";
-import { SafeScreen } from "../../../components/common/SafeScreen";
-import { CustomerHeader } from "../../../components/customers/CustomerHeader";
-import { FloatingButton } from "../../../components/FloatingButton";
-import { StatCard } from "../../../components/stats/StatCard";
-import { TransactionCard } from "../../../components/transactions/TransactionCard";
-import { TransactionModal } from "../../../components/transactions/TransactionModal";
-import {
-    borderRadius,
-    colors,
-    shadows,
-    spacing,
-} from "../../../constants/theme";
 
 export default function CustomerDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -95,10 +90,11 @@ export default function CustomerDetailsScreen() {
   const handleAddTransaction = async (
     amount: number,
     type: "debt" | "payment",
+    description?: string,
   ) => {
     setSubmitting(true);
     try {
-      await addCustomerTransaction(db, parseInt(id), amount, type);
+      await addCustomerTransaction(db, parseInt(id), amount, type, description);
       await loadCustomerData();
       showToast(
         type === "debt" ? t("debt_added") : t("payment_added"),
@@ -197,8 +193,6 @@ export default function CustomerDetailsScreen() {
   };
 
   const handleGeneralShare = async () => {
-    const result = await db.getAllAsync("SELECT * FROM transactions");
-    console.log(result);
     const shareData = buildShareData();
     if (!shareData) return;
 
@@ -576,8 +570,8 @@ const styles = StyleSheet.create({
   },
   shareOptionDescription: {
     fontSize: 11,
-    // color: colors.muted[500],
     textAlign: "center",
+    color: colors.muted[600],
   },
   transactionsSection: {
     paddingHorizontal: spacing.md,

@@ -1,5 +1,19 @@
+export const RTL_LANGUAGES: Language[] = ["ar"];
+
+export const isRTL = (lang: Language): boolean => {
+  return RTL_LANGUAGES.includes(lang);
+};
+
+export const getTextAlign = (lang: Language): "left" | "right" => {
+  return isRTL(lang) ? "right" : "left";
+};
+
+export const getFlexDirection = (lang: Language): "row" | "row-reverse" => {
+  return isRTL(lang) ? "row-reverse" : "row";
+};
+
 export type Language = "ar" | "en";
-export type Currency = "SYP" | "USD" | "EUR" | "JOD" | "AED";
+export type Currency = "SYP" | "USD" | "TRY";
 
 export interface CurrencyConfig {
   code: Currency;
@@ -21,28 +35,14 @@ export const currencies: Record<Currency, CurrencyConfig> = {
     symbol: "$",
     nameAr: "دولار أمريكي",
     nameEn: "US Dollar",
-    rateToSYP: 13000, // Example rate
+    rateToSYP: 13000,
   },
-  EUR: {
-    code: "EUR",
-    symbol: "€",
-    nameAr: "يورو",
-    nameEn: "Euro",
-    rateToSYP: 14000,
-  },
-  JOD: {
-    code: "JOD",
-    symbol: "د.أ",
-    nameAr: "دينار أردني",
-    nameEn: "Jordanian Dinar",
-    rateToSYP: 18500,
-  },
-  AED: {
-    code: "AED",
-    symbol: "د.إ",
-    nameAr: "درهم إماراتي",
-    nameEn: "UAE Dirham",
-    rateToSYP: 3500,
+  TRY: {
+    code: "TRY",
+    symbol: "₺",
+    nameAr: "ليرة تركية",
+    nameEn: "Turkish Lira",
+    rateToSYP: 400,
   },
 };
 
@@ -178,6 +178,11 @@ export const translations = {
     debt_added: "تمت إضافة الدين بنجاح",
     payment_added: "تمت إضافة الدفعة بنجاح",
     saving: "جاري حفظ المعاملة...",
+    description: "الوصف",
+    description_placeholder: "الوصف (اختياري)",
+    description_too_long: "الوصف طويل جداً، الحد الأقصى 255 حرف",
+    characters: "حروف",
+    add_transaction_for: "إضافة معاملة لـ",
 
     // Status
     debtor: "مدين",
@@ -330,6 +335,11 @@ export const translations = {
     debt_added: "Debt added successfully",
     payment_added: "Payment added successfully",
     saving: "Saving transaction...",
+    description: "Description",
+    description_placeholder: "Description (optional)",
+    description_too_long: "Description is too long, maximum 255 characters",
+    characters: "characters",
+    add_transaction_for: "Add transaction for",
 
     // Status
     debtor: "Debtor",

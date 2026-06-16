@@ -1,6 +1,6 @@
+import { colors, spacing, typography } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
-import { colors, spacing, typography } from "../../constants/theme";
 import { Button } from "./Button";
 
 interface EmptyStateProps {

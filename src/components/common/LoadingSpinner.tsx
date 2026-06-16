@@ -1,6 +1,6 @@
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { colors, spacing, typography } from "@/constants/theme";
 import { useLanguage } from "@/context/LanguageContext";
-import { colors, spacing, typography } from "../../constants/theme";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 interface LoadingSpinnerProps {
   fullScreen?: boolean;

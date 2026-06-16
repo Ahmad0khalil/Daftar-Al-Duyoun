@@ -1,3 +1,4 @@
+import { useLanguage } from "@/context/LanguageContext";
 import { StyleSheet, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -13,11 +14,13 @@ export const SafeScreen: React.FC<SafeScreenProps> = ({
   edges = ["top"],
 }) => {
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLanguage();
 
   return (
     <View
       style={[
         styles.container,
+        { direction: isRTL ? "rtl" : "ltr" },
         edges.includes("top") && { paddingTop: insets.top },
         edges.includes("bottom") && { paddingBottom: insets.bottom },
         style,

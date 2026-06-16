@@ -1,15 +1,15 @@
-import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  borderRadius,
+  colors,
+  shadows,
+  spacing,
+  typography,
+} from "@/constants/theme";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { formatDate } from "@/utils/formatters";
-import {
-    borderRadius,
-    colors,
-    shadows,
-    spacing,
-    typography,
-} from "../../constants/theme";
+import { Ionicons } from "@expo/vector-icons";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface Transaction {
   id: number;
@@ -17,6 +17,7 @@ interface Transaction {
   customer_name?: string;
   type: "debt" | "payment";
   amount: number;
+  description?: string;
   created_at: number;
 }
 
@@ -85,6 +86,11 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
           {showCustomerName && transaction.customer_name && (
             <Text style={styles.customerName} numberOfLines={1}>
               {transaction.customer_name}
+            </Text>
+          )}
+          {transaction.description && (
+            <Text style={styles.compactDescription} numberOfLines={2}>
+              {transaction.description}
             </Text>
           )}
           <View style={styles.detailsContainer}>
@@ -188,6 +194,10 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   compactDate: {
+    ...typography.caption,
+    color: colors.gray,
+  },
+  compactDescription: {
     ...typography.caption,
     color: colors.gray,
   },
