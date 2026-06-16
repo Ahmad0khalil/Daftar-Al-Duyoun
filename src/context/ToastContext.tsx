@@ -13,7 +13,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, borderRadius, shadows, spacing } from "../src/constants/theme";
+import { colors, borderRadius, shadows, spacing } from "@/constants/theme";
 
 type ToastType = "success" | "error" | "info";
 
