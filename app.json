@@ -8,6 +8,7 @@
     "scheme": "testapp3",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.ahmad.khalil.testapp3",
       "icon": "./assets/expo.icon",
       "infoPlist": {
         "ExpoLocalization_supportsRTL": true

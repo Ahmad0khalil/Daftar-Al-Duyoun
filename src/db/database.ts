@@ -1,4 +1,5 @@
 import { SQLiteDatabase } from "expo-sqlite";
+import { migrateDatabase } from "./migrations";
 
 export const initDatabase = async (db: SQLiteDatabase) => {
   try {
@@ -49,6 +50,7 @@ export const initDatabase = async (db: SQLiteDatabase) => {
     `);
 
     console.log("Database initialized successfully");
+    await migrateDatabase(db);
   } catch (error) {
     console.error("Error initializing database:", error);
     throw error;
