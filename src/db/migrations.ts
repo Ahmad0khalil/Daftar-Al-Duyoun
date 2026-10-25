@@ -34,6 +34,17 @@ export const migrateDatabase = async (db: SQLiteDatabase) => {
       `);
       console.log("Added timestamp columns to transactions table");
     }
+
+    const hasDescription = transactionsInfo.some(
+      (col) => col.name === "description",
+    );
+
+    if (!hasDescription) {
+      await db.execAsync(`
+        ALTER TABLE transactions ADD COLUMN description TEXT;
+      `);
+      console.log("Added description column to transactions table");
+    }
   } catch (error) {
     console.error("Error migrating database:", error);
     throw error;
