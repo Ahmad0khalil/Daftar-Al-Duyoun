@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StatusBar } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/theme";
 import { useLanguage } from "@/context/LanguageContext";
@@ -7,10 +7,10 @@ import { Tabs } from "expo-router";
 
 export default function TabLayout() {
   const { t, isRTL } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   return (
     <>
-      <StatusBar backgroundColor={colors.primary} barStyle="light-content" />
       <Tabs
         screenOptions={{
           headerStyle: {
@@ -24,11 +24,20 @@ export default function TabLayout() {
             backgroundColor: colors.white,
             borderTopWidth: 1,
             borderTopColor: colors.border,
-            height: 60,
+            height: 60 + insets.bottom,
+          },
+          tabBarItemStyle: {
+            justifyContent: "center",
+          },
+          tabBarIconStyle: {
+            transform: [{ translateY: insets.bottom / 3 }],
           },
           tabBarLabelStyle: {
             fontFamily: isRTL ? "Cairo_700Bold" : "Inter_700Bold",
             fontSize: 12,
+            lineHeight: isRTL ? 24 : 16,
+            includeFontPadding: true,
+            transform: [{ translateY: insets.bottom / 3 }],
           },
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.gray,

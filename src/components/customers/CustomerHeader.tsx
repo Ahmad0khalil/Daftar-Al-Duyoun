@@ -24,7 +24,10 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
           color={colors.dark}
         />
       </TouchableOpacity>
-      <Text style={styles.title} numberOfLines={1}>
+      <Text
+        style={[styles.title, { writingDirection: isRTL ? "rtl" : "ltr" }]}
+        numberOfLines={1}
+      >
         {customerName}
       </Text>
       {onDelete && (

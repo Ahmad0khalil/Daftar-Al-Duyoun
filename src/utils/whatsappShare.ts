@@ -1,5 +1,6 @@
 import { Language, translations } from "@/config/i18n";
 import * as Clipboard from "expo-clipboard";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import { Alert, Linking, Platform } from "react-native";
 import { formatLevantDate } from "./date";
 
@@ -83,13 +84,31 @@ export const shareViaWhatsApp = async (
   try {
     const encodedMessage = encodeURIComponent(message);
     const whatsappUrl = `whatsapp://send?text=${encodedMessage}`;
-    const canOpen = await Linking.canOpenURL(whatsappUrl);
 
-    if (canOpen) {
+    try {
       await Linking.openURL(whatsappUrl);
-    } else {
+      return;
+    } catch {
+      const isExpoGoOnIOS =
+        Platform.OS === "ios" &&
+        Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+      let useNeutralFallback = isExpoGoOnIOS;
+
+      if (Platform.OS === "ios" && !isExpoGoOnIOS) {
+        try {
+          if (await Linking.canOpenURL("whatsapp://")) {
+            return;
+          }
+        } catch {
+          useNeutralFallback = true;
+        }
+      }
+
       Alert.alert(
-        t(language, "whatsapp_not_installed"),
+        t(
+          language,
+          useNeutralFallback ? "whatsapp_not_opened" : "whatsapp_not_installed",
+        ),
         t(language, "whatsapp_open_web"),
         [
           { text: t(language, "cancel"), style: "cancel" },

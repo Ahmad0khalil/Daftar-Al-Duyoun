@@ -32,6 +32,10 @@ export default function Dashboard() {
   const { t, isRTL } = useLanguage();
   const { format: formatCurrency } = useCurrency();
   const typography = getTypography(isRTL);
+  const detailsTextDirection = {
+    textAlign: isRTL ? "right" : "left",
+    writingDirection: isRTL ? "rtl" : "ltr",
+  } as const;
   const [showDetails, setShowDetails] = useState(false);
 
   const {
@@ -88,11 +92,19 @@ export default function Dashboard() {
   };
 
   if (loading && !refreshing) {
-    return <LoadingSpinner fullScreen />;
+    return (
+      <SafeScreen style={styles.container} topBackgroundColor={colors.primary}>
+        <LoadingSpinner fullScreen />
+      </SafeScreen>
+    );
   }
 
   return (
-    <SafeScreen style={styles.container} edges={["top"]}>
+    <SafeScreen
+      style={styles.container}
+      edges={["top"]}
+      topBackgroundColor={colors.primary}
+    >
       <ScrollView
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
@@ -120,11 +132,25 @@ export default function Dashboard() {
                   styles.headerTitle,
                   typography.h1,
                   styles.headerTitleWhite,
+                  {
+                    textAlign: isRTL ? "right" : "left",
+                    writingDirection: isRTL ? "rtl" : "ltr",
+                  },
                 ]}
               >
                 {t("app_name")}
               </Text>
-              <Text style={styles.headerSubtitle}>{t("welcome")}</Text>
+              <Text
+                style={[
+                  styles.headerSubtitle,
+                  {
+                    textAlign: isRTL ? "right" : "left",
+                    writingDirection: isRTL ? "rtl" : "ltr",
+                  },
+                ]}
+              >
+                {t("welcome")}
+              </Text>
             </View>
             <View style={styles.headerIcon}>
               <Ionicons name="book-outline" size={28} color={colors.white} />
@@ -263,7 +289,7 @@ export default function Dashboard() {
                     size={20}
                     color={colors.muted[600]}
                   />
-                  <Text style={styles.ratioTitle}>
+                  <Text style={[styles.ratioTitle, detailsTextDirection]}>
                     {t("debt_payment_ratio")}
                   </Text>
                 </View>
@@ -284,10 +310,10 @@ export default function Dashboard() {
                   />
                 </View>
                 <View style={styles.ratioLabels}>
-                  <Text style={[styles.ratioPct, { color: colors.danger }]}>
+                  <Text style={[styles.ratioPct, detailsTextDirection, { color: colors.danger }]}>
                     {Math.round(debtToPaymentRatio)}% {t("debts_label")}
                   </Text>
-                  <Text style={[styles.ratioPct, { color: colors.success }]}>
+                  <Text style={[styles.ratioPct, detailsTextDirection, { color: colors.success }]}>
                     {Math.round(100 - debtToPaymentRatio)}%{" "}
                     {t("payments_label")}
                   </Text>
@@ -369,6 +395,7 @@ const styles = StyleSheet.create({
   },
   headerTextContainer: {
     flex: 1,
+    direction: "ltr",
     marginEnd: spacing.md,
   },
   headerTitle: {
@@ -504,6 +531,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   ratioTitle: {
+    flex: 1,
+    direction: "ltr",
     fontSize: 16,
     fontWeight: "600",
   },
@@ -526,6 +555,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   ratioPct: {
+    direction: "ltr",
     fontSize: 12,
     fontWeight: "600",
   },
