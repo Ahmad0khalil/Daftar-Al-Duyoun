@@ -73,13 +73,32 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
           </Text>
         </View>
         <View style={styles.info}>
-          <Text style={styles.name} numberOfLines={1}>
+          <Text
+            style={[
+              styles.name,
+              {
+                textAlign: isRTL ? "right" : "left",
+                writingDirection: isRTL ? "rtl" : "ltr",
+              },
+            ]}
+            numberOfLines={1}
+          >
             {name}
           </Text>
           {showBalance && (
-            <View style={styles.badge}>
+            <View
+              style={[styles.badge, { direction: isRTL ? "rtl" : "ltr" }]}
+            >
               <Ionicons name={balanceIcon} size={12} color={balanceColor} />
-              <Text style={[styles.badgeText, { color: balanceColor }]}>
+              <Text
+                style={[
+                  styles.badgeText,
+                  {
+                    color: balanceColor,
+                    writingDirection: isRTL ? "rtl" : "ltr",
+                  },
+                ]}
+              >
                 {balanceText}
               </Text>
             </View>
@@ -135,6 +154,7 @@ const styles = StyleSheet.create({
   },
   info: {
     flex: 1,
+    direction: "ltr",
   },
   name: {
     ...typography.body,

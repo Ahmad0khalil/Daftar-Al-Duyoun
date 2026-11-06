@@ -13,6 +13,7 @@ import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useToast } from "@/context/ToastContext";
 import { addTransaction } from "@/services/transactionService";
+import { parseAmount } from "@/utils/formatters";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
@@ -34,6 +35,11 @@ export default function AddTransactionScreen() {
   const { t, isRTL } = useLanguage();
   const { format: formatCurrency, getCurrencyConfig } = useCurrency();
   const { showToast } = useToast();
+  const labelDirection = {
+    direction: isRTL ? "rtl" : "ltr",
+    textAlign: Platform.OS === "web" && isRTL ? "right" : "left",
+    writingDirection: isRTL ? "rtl" : "ltr",
+  } as const;
 
   const [customerName, setCustomerName] = useState("");
   const [amount, setAmount] = useState("");
@@ -76,7 +82,7 @@ export default function AddTransactionScreen() {
       return false;
     }
 
-    const amountValue = parseFloat(amount);
+    const amountValue = parseAmount(amount);
     if (isNaN(amountValue) || amountValue <= 0) {
       Alert.alert(t("error"), t("enter_valid_amount"));
       return false;
@@ -99,7 +105,7 @@ export default function AddTransactionScreen() {
   const handleSave = async () => {
     if (!validateForm()) return;
 
-    const amountValue = parseFloat(amount);
+    const amountValue = parseAmount(amount);
     setLoading(true);
 
     try {
@@ -157,7 +163,11 @@ export default function AddTransactionScreen() {
                 color={colors.dark}
               />
             </TouchableOpacity>
-            <Text style={styles.headerTitle}>{t("add_transaction")}</Text>
+            <Text
+              style={[styles.headerTitle, labelDirection]}
+            >
+              {t("add_transaction")}
+            </Text>
             <View style={styles.placeholder} />
           </View>
 
@@ -165,7 +175,7 @@ export default function AddTransactionScreen() {
           <Card variant="elevated" style={styles.formCard}>
             {/* Customer Name Input */}
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>{t("customer_name")}</Text>
+              <Text style={[styles.label, labelDirection]}>{t("customer_name")}</Text>
               <View style={styles.inputWrapper}>
                 <TextInput
                   style={[
@@ -219,7 +229,7 @@ export default function AddTransactionScreen() {
 
             {/* Amount Input */}
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>{t("amount")}</Text>
+              <Text style={[styles.label, labelDirection]}>{t("amount")}</Text>
               <View style={styles.amountWrapper}>
                 <TextInput
                   style={styles.amountInput}
@@ -237,7 +247,7 @@ export default function AddTransactionScreen() {
 
             {/* Description Input */}
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>{t("description")}</Text>
+              <Text style={[styles.label, labelDirection]}>{t("description")}</Text>
               <View style={styles.inputWrapper}>
                 <TextInput
                   style={[
@@ -275,7 +285,7 @@ export default function AddTransactionScreen() {
             </View>
             {/* Transaction Type */}
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>{t("transaction_type")}</Text>
+              <Text style={[styles.label, labelDirection]}>{t("transaction_type")}</Text>
               <View style={styles.typeContainer}>
                 <TouchableOpacity
                   style={[
@@ -348,7 +358,7 @@ export default function AddTransactionScreen() {
 
           {/* Quick Amount Buttons */}
           <View style={styles.quickAmounts}>
-            <Text style={styles.quickAmountsTitle}>{t("quick_amounts")}</Text>
+            <Text style={[styles.quickAmountsTitle, labelDirection]}>{t("quick_amounts")}</Text>
             <View style={styles.quickAmountsGrid}>
               {[1000, 5000, 10000, 50000, 100000, 500000].map((quickAmount) => (
                 <TouchableOpacity
@@ -426,6 +436,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     ...typography.h3,
+    flex: 1,
   },
   placeholder: {
     width: 40,

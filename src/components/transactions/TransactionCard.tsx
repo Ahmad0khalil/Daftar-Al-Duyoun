@@ -84,18 +84,53 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
         </View>
         <View style={styles.infoContainer}>
           {showCustomerName && transaction.customer_name && (
-            <Text style={styles.customerName} numberOfLines={1}>
+            <Text
+              style={[
+                styles.customerName,
+                {
+                  textAlign: isRTL ? "right" : "left",
+                  writingDirection: isRTL ? "rtl" : "ltr",
+                },
+              ]}
+              numberOfLines={1}
+            >
               {transaction.customer_name}
             </Text>
           )}
           {transaction.description && (
-            <Text style={styles.compactDescription} numberOfLines={2}>
+            <Text
+              style={[
+                styles.compactDescription,
+                {
+                  textAlign: isRTL ? "right" : "left",
+                  writingDirection: isRTL ? "rtl" : "ltr",
+                },
+              ]}
+              numberOfLines={2}
+            >
               {transaction.description}
             </Text>
           )}
-          <View style={styles.detailsContainer}>
-            <Text style={styles.type}>{isDebt ? t("debt") : t("payment")}</Text>
-            <Text style={styles.date}>
+          <View
+            style={[
+              styles.detailsContainer,
+              { direction: isRTL ? "rtl" : "ltr" },
+            ]}
+          >
+            <Text
+              style={[
+                styles.type,
+                { writingDirection: isRTL ? "rtl" : "ltr" },
+              ]}
+            >
+              {isDebt ? t("debt") : t("payment")}
+            </Text>
+            <Text
+              style={[
+                styles.date,
+                { writingDirection: isRTL ? "rtl" : "ltr" },
+              ]}
+            >
               {formatDate(transaction.created_at, dateLocale)}
             </Text>
           </View>
@@ -143,6 +178,7 @@ const styles = StyleSheet.create({
   },
   infoContainer: {
     flex: 1,
+    direction: "ltr",
   },
   customerName: {
     ...typography.body,

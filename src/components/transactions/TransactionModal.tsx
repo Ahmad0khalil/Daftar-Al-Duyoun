@@ -1,9 +1,11 @@
 import { borderRadius, colors, spacing, typography } from "@/constants/theme";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { parseAmount } from "@/utils/formatters";
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
+  Alert,
   Modal,
   Platform,
   ScrollView,
@@ -35,6 +37,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 }) => {
   const { t, isRTL } = useLanguage();
   const { getCurrencyConfig } = useCurrency();
+  const labelDirection = {
+    direction: isRTL ? "rtl" : "ltr",
+    textAlign: Platform.OS === "web" && isRTL ? "right" : "left",
+    writingDirection: isRTL ? "rtl" : "ltr",
+  } as const;
   const [amount, setAmount] = useState("");
   const [type, setType] = useState<"debt" | "payment">("debt");
   const [description, setDescription] = useState("");
@@ -43,9 +50,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const currencySymbol = getCurrencyConfig().symbol;
 
   const handleSubmit = async () => {
-    const amountValue = parseFloat(amount);
+    const amountValue = parseAmount(amount);
     if (isNaN(amountValue) || amountValue <= 0) {
-      // Show error
+      Alert.alert(t("error"), t("enter_valid_amount"));
       return;
     }
 
@@ -99,7 +106,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               >
                 {/* Header */}
                 <View style={styles.header}>
-                  <Text style={styles.title}>
+                  <Text style={[styles.title, labelDirection]}>
                     {customerName
                       ? t("add_transaction_for") + ` ${customerName}`
                       : t("add_transaction")}
@@ -114,7 +121,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
                 {/* Amount Input */}
                 <View style={styles.inputGroup}>
-                  <Text style={styles.label}>{t("amount")}</Text>
+                  <Text style={[styles.label, labelDirection]}>{t("amount")}</Text>
                   <View style={styles.amountWrapper}>
                     <TextInput
                       style={styles.amountInput}
@@ -132,7 +139,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
                 {/* Description Input */}
                 <View style={styles.inputGroup}>
-                  <Text style={styles.label}>{t("description")}</Text>
+                  <Text style={[styles.label, labelDirection]}>{t("description")}</Text>
                   <View style={styles.descriptionWrapper}>
                     <TextInput
                       style={[
@@ -170,7 +177,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
                 {/* Transaction Type */}
                 <View style={styles.inputGroup}>
-                  <Text style={styles.label}>{t("transaction_type")}</Text>
+                  <Text style={[styles.label, labelDirection]}>{t("transaction_type")}</Text>
                   <View style={styles.typeContainer}>
                     <TouchableOpacity
                       style={[

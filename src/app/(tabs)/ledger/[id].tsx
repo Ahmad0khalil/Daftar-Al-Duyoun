@@ -12,34 +12,35 @@ import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useToast } from "@/context/ToastContext";
 import {
-  addCustomerTransaction,
-  CustomerDetails,
-  deleteCustomer,
-  deleteTransaction,
-  getCustomerDetails,
+    addCustomerTransaction,
+    CustomerDetails,
+    deleteCustomer,
+    deleteTransaction,
+    getCustomerDetails,
 } from "@/services/ledgerService";
 import {
-  formatLedgerForWhatsApp,
-  shareViaWhatsApp,
+    formatLedgerForWhatsApp,
+    shareViaWhatsApp,
 } from "@/utils/whatsappShare";
 import { Ionicons } from "@expo/vector-icons";
 import {
-  router,
-  useFocusEffect,
-  useLocalSearchParams,
-  useNavigation,
+    router,
+    useFocusEffect,
+    useLocalSearchParams,
+    useNavigation,
 } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import {
-  Alert,
-  RefreshControl,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Alert,
+    Platform,
+    RefreshControl,
+    ScrollView,
+    Share,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 
 export default function CustomerDetailsScreen() {
@@ -276,7 +277,14 @@ export default function CustomerDetailsScreen() {
             </Text>
           </View>
 
-          <Text style={styles.customerName}>{customer.name}</Text>
+          <Text
+            style={[
+              styles.customerName,
+              { writingDirection: isRTL ? "rtl" : "ltr" },
+            ]}
+          >
+            {customer.name}
+          </Text>
 
           {/* Balance Section */}
           <View style={styles.balanceSection}>
@@ -372,7 +380,18 @@ export default function CustomerDetailsScreen() {
 
         {/* Transactions History */}
         <View style={styles.transactionsSection}>
-          <Text style={styles.sectionTitle}>{t("transaction_history")}</Text>
+          <Text
+            style={[
+              styles.sectionTitle,
+              {
+                direction: isRTL ? "rtl" : "ltr",
+                writingDirection: isRTL ? "rtl" : "ltr",
+                textAlign: Platform.OS === "web" && isRTL ? "right" : "left",
+              },
+            ]}
+          >
+            {t("transaction_history")}
+          </Text>
 
           {customer.transactions.length === 0 ? (
             <EmptyState
@@ -580,6 +599,8 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: "600",
+    paddingStart: spacing.lg,
+    paddingEnd: spacing.lg,
     marginBottom: spacing.md,
   },
   footerStats: {
