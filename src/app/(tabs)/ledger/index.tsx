@@ -5,7 +5,6 @@ import { SwipeableCustomerCard } from "@/components/customers/SwipeableCustomerC
 import { FloatingButton } from "@/components/FloatingButton";
 import { SearchBar } from "@/components/SearchBar";
 import { borderRadius, colors, spacing } from "@/constants/theme";
-import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useToast } from "@/context/ToastContext";
 import {
@@ -13,6 +12,11 @@ import {
   deleteCustomer,
   getLedgerData,
 } from "@/services/ledgerService";
+import {
+  isCustomerBalanced,
+  isCustomerCreditor,
+  isCustomerDebtor,
+} from "@/utils/balanceStatus";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
@@ -32,7 +36,6 @@ export default function LedgerScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const { t, isRTL } = useLanguage();
-  const { format: formatCurrency } = useCurrency();
   const { showToast } = useToast();
   const { width: screenWidth } = useWindowDimensions();
 
@@ -80,13 +83,19 @@ export default function LedgerScreen() {
     // Apply balance filter
     switch (filter) {
       case "debtor":
-        filtered = filtered.filter((c) => c.balance > 0);
+        filtered = filtered.filter((c) =>
+          isCustomerDebtor(c.totals_by_currency, c.active_currencies),
+        );
         break;
       case "creditor":
-        filtered = filtered.filter((c) => c.balance < 0);
+        filtered = filtered.filter((c) =>
+          isCustomerCreditor(c.totals_by_currency, c.active_currencies),
+        );
         break;
       case "balanced":
-        filtered = filtered.filter((c) => c.balance === 0);
+        filtered = filtered.filter((c) =>
+          isCustomerBalanced(c.totals_by_currency, c.active_currencies),
+        );
         break;
       default:
         break;
@@ -144,9 +153,15 @@ export default function LedgerScreen() {
   const getFilterCounts = () => {
     return {
       all: customers.length,
-      debtor: customers.filter((c) => c.balance > 0).length,
-      creditor: customers.filter((c) => c.balance < 0).length,
-      balanced: customers.filter((c) => c.balance === 0).length,
+      debtor: customers.filter((c) =>
+        isCustomerDebtor(c.totals_by_currency, c.active_currencies),
+      ).length,
+      creditor: customers.filter((c) =>
+        isCustomerCreditor(c.totals_by_currency, c.active_currencies),
+      ).length,
+      balanced: customers.filter((c) =>
+        isCustomerBalanced(c.totals_by_currency, c.active_currencies),
+      ).length,
     };
   };
 
@@ -288,9 +303,9 @@ export default function LedgerScreen() {
     index: number;
   }) => (
     <SwipeableCustomerCard
-      id={item.id}
       name={item.name}
-      balance={item.balance}
+      activeCurrencies={item.active_currencies}
+      totalsByCurrency={item.totals_by_currency}
       onPress={() =>
         router.push({
           pathname: "/(tabs)/ledger/[id]",

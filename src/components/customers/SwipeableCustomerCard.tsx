@@ -1,5 +1,6 @@
 import { colors, spacing } from "@/constants/theme";
 import { useLanguage } from "@/context/LanguageContext";
+import { CurrencyTotals } from "@/services/dashboardService";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useRef, useState } from "react";
 import {
@@ -16,18 +17,18 @@ const SWIPE_THRESHOLD = 60;
 const ACTION_WIDTH = 80;
 
 interface SwipeableCustomerCardProps {
-  id: number;
   name: string;
-  balance: number;
+  activeCurrencies: string[];
+  totalsByCurrency: Record<string, CurrencyTotals>;
   onPress: () => void;
   onDelete: () => void;
   showBalance?: boolean;
 }
 
 export const SwipeableCustomerCard: React.FC<SwipeableCustomerCardProps> = ({
-  id,
   name,
-  balance,
+  activeCurrencies,
+  totalsByCurrency,
   onPress,
   onDelete,
   showBalance = true,
@@ -54,11 +55,10 @@ export const SwipeableCustomerCard: React.FC<SwipeableCustomerCardProps> = ({
 
         if (!isOpen.current) {
           if (normalizedDx < 0) {
-            // raw dx for the actual position, not normalizedDx
             translateX.setValue(
               rtl
-                ? Math.min(dx, ACTION_WIDTH + 10) // RTL: positive values
-                : Math.max(dx, -(ACTION_WIDTH + 10)), // LTR: negative values
+                ? Math.min(dx, ACTION_WIDTH + 10)
+                : Math.max(dx, -(ACTION_WIDTH + 10)),
             );
           }
         } else {
@@ -149,9 +149,9 @@ export const SwipeableCustomerCard: React.FC<SwipeableCustomerCardProps> = ({
         {...panResponder.panHandlers}
       >
         <CustomerCard
-          id={id}
           name={name}
-          balance={balance}
+          activeCurrencies={activeCurrencies}
+          totalsByCurrency={totalsByCurrency}
           onPress={() => {
             if (isOpen.current) {
               closeAction();
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     width: ACTION_WIDTH,
     justifyContent: "center",
     alignItems: "center",
-    end: 0, // RTL-aware: visually left in RTL, right in LTR
+    end: 0,
   },
   deleteButton: {
     width: ACTION_WIDTH - spacing.sm,

@@ -38,7 +38,7 @@ export const SafeScreen: React.FC<SafeScreenProps> = ({
             left: 0,
             right: 0,
             height: insets.top,
-            backgroundColor: topBackgroundColor,
+            backgroundColor: colors.primary,
           }}
         />
       )}

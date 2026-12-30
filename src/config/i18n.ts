@@ -13,7 +13,7 @@ export const getFlexDirection = (lang: Language): "row" | "row-reverse" => {
 };
 
 export type Language = "ar" | "en";
-export type Currency = "SYP" | "USD" | "TRY";
+export type Currency = "SYP" | "USD";
 
 export interface CurrencyConfig {
   code: Currency;
@@ -35,14 +35,7 @@ export const currencies: Record<Currency, CurrencyConfig> = {
     symbol: "$",
     nameAr: "دولار أمريكي",
     nameEn: "US Dollar",
-    rateToSYP: 13000,
-  },
-  TRY: {
-    code: "TRY",
-    symbol: "₺",
-    nameAr: "ليرة تركية",
-    nameEn: "Turkish Lira",
-    rateToSYP: 400,
+    rateToSYP: 14000,
   },
 };
 
@@ -69,6 +62,8 @@ export const translations = {
     clear: "مسح",
     ok: "حسناً",
     credit: "دائن",
+    pending: "قيد الإنتظار",
+    date: "تاريخ",
 
     // Validation & errors
     enter_customer_name: "الرجاء إدخال اسم الزبون",
@@ -106,7 +101,6 @@ export const translations = {
     share_copy: "نسخ",
     share_share: "مشاركة",
     whatsapp_not_installed: "واتساب غير مثبت",
-    whatsapp_not_opened: "لم يتم فتح واتساب",
     whatsapp_open_web: "هل تريد فتح الرسالة في متصفح الويب؟",
     open_in_browser: "فتح في المتصفح",
     install_whatsapp: "تثبيت واتساب",
@@ -224,6 +218,8 @@ export const translations = {
     clear: "Clear",
     ok: "OK",
     credit: "Credit",
+    pending: "Pending",
+    date: "Date",
 
     // Validation & errors
     enter_customer_name: "Please enter a customer name",
@@ -263,7 +259,6 @@ export const translations = {
     share_copy: "Copy",
     share_share: "Share",
     whatsapp_not_installed: "WhatsApp not installed",
-    whatsapp_not_opened: "WhatsApp wasn't opened",
     whatsapp_open_web: "Would you like to open the message in a web browser?",
     open_in_browser: "Open in Browser",
     install_whatsapp: "Install WhatsApp",
@@ -375,6 +370,6 @@ export type LanguageContextType = {
 export type CurrencyContextType = {
   currency: Currency;
   setCurrency: (curr: Currency) => Promise<void>;
-  format: (amount: number) => string;
+  format: (amount: number, currencyCode?: Currency | string) => string;
   getCurrencyConfig: () => CurrencyConfig;
 };

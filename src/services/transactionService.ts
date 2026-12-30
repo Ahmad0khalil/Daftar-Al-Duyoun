@@ -7,6 +7,7 @@ export const addTransaction = async (
   amount: number,
   type: "debt" | "payment",
   description: string | null,
+  currency: string = "SYP",
 ) => {
   let customerId: number;
 
@@ -39,10 +40,9 @@ export const addTransaction = async (
     }
 
     // 3. Add the transaction
-    const signedAmount = type === "debt" ? amount : -amount;
     await db.runAsync(
-      "INSERT INTO transactions (customer_id, type, amount, description, created_at, updated_at, is_synced) VALUES (?, ?, ?, ?, ?, ?, 0)",
-      [customerId, type, signedAmount, description || null, now, now],
+      "INSERT INTO transactions (customer_id, type, amount, currency, description, created_at, updated_at, is_synced) VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
+      [customerId, type, amount, currency, description || null, now, now],
     );
   });
 

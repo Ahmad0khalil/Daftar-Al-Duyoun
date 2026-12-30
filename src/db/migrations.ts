@@ -35,16 +35,32 @@ export const migrateDatabase = async (db: SQLiteDatabase) => {
       console.log("Added timestamp columns to transactions table");
     }
 
-    const hasDescription = transactionsInfo.some(
-      (col) => col.name === "description",
+    const updatedTransactionsInfo = await db.getAllAsync<{ name: string }>(
+      "PRAGMA table_info(transactions)",
     );
-
-    if (!hasDescription) {
+    const hasCurrency = updatedTransactionsInfo.some(
+      (col) => col.name === "currency",
+    );
+    if (!hasCurrency) {
       await db.execAsync(`
-        ALTER TABLE transactions ADD COLUMN description TEXT;
+        ALTER TABLE transactions ADD COLUMN currency TEXT DEFAULT 'SYP';
       `);
-      console.log("Added description column to transactions table");
+      await db.runAsync(
+        "UPDATE transactions SET currency = 'SYP' WHERE currency IS NULL",
+      );
+      console.log("Added currency column to transactions table");
     }
+
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS exchange_rates (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        syp_to_usd REAL DEFAULT 14000,
+        syp_to_try REAL DEFAULT 400,
+        updated_at INTEGER DEFAULT (strftime('%s', 'now'))
+      );
+      INSERT OR IGNORE INTO exchange_rates (id, syp_to_usd, syp_to_try)
+      VALUES (1, 14000, 400);
+    `);
   } catch (error) {
     console.error("Error migrating database:", error);
     throw error;

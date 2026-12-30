@@ -1,3 +1,4 @@
+import { Currency } from "@/config/i18n";
 import {
   borderRadius,
   colors,
@@ -17,6 +18,9 @@ interface Transaction {
   customer_name?: string;
   type: "debt" | "payment";
   amount: number;
+  // Loosely typed as `string` to match dashboardService's RecentTransaction —
+  // cast to `Currency` below since in practice it's always "SYP" or "USD".
+  currency: string;
   description?: string;
   created_at: number;
 }
@@ -46,6 +50,10 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
   const color = isDebt ? colors.danger : colors.success;
   const icon = isDebt ? "arrow-up" : "arrow-down";
   const sign = isDebt ? "+" : "-";
+  const amountText = formatCurrency(
+    Math.abs(transaction.amount),
+    transaction.currency as Currency,
+  );
 
   if (compact) {
     return (
@@ -61,7 +69,7 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
         <View style={styles.compactContent}>
           <Text style={styles.compactAmount} numberOfLines={1}>
             {sign}
-            {formatCurrency(Math.abs(transaction.amount))}
+            {amountText}
           </Text>
           <Text style={styles.compactDate}>
             {formatDate(transaction.created_at, dateLocale)}
@@ -84,53 +92,18 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
         </View>
         <View style={styles.infoContainer}>
           {showCustomerName && transaction.customer_name && (
-            <Text
-              style={[
-                styles.customerName,
-                {
-                  textAlign: isRTL ? "right" : "left",
-                  writingDirection: isRTL ? "rtl" : "ltr",
-                },
-              ]}
-              numberOfLines={1}
-            >
+            <Text style={styles.customerName} numberOfLines={1}>
               {transaction.customer_name}
             </Text>
           )}
           {transaction.description && (
-            <Text
-              style={[
-                styles.compactDescription,
-                {
-                  textAlign: isRTL ? "right" : "left",
-                  writingDirection: isRTL ? "rtl" : "ltr",
-                },
-              ]}
-              numberOfLines={2}
-            >
+            <Text style={styles.compactDescription} numberOfLines={2}>
               {transaction.description}
             </Text>
           )}
-          <View
-            style={[
-              styles.detailsContainer,
-              { direction: isRTL ? "rtl" : "ltr" },
-            ]}
-          >
-            <Text
-              style={[
-                styles.type,
-                { writingDirection: isRTL ? "rtl" : "ltr" },
-              ]}
-            >
-              {isDebt ? t("debt") : t("payment")}
-            </Text>
-            <Text
-              style={[
-                styles.date,
-                { writingDirection: isRTL ? "rtl" : "ltr" },
-              ]}
-            >
+          <View style={styles.detailsContainer}>
+            <Text style={styles.type}>{isDebt ? t("debt") : t("payment")}</Text>
+            <Text style={styles.date}>
               {formatDate(transaction.created_at, dateLocale)}
             </Text>
           </View>
@@ -140,7 +113,7 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
       <View style={styles.rightSection}>
         <Text style={[styles.amount, { color }]}>
           {sign}
-          {formatCurrency(Math.abs(transaction.amount))}
+          {amountText}
         </Text>
         {onDelete && (
           <TouchableOpacity onPress={onDelete} style={styles.deleteButton}>
@@ -178,7 +151,6 @@ const styles = StyleSheet.create({
   },
   infoContainer: {
     flex: 1,
-    direction: "ltr",
   },
   customerName: {
     ...typography.body,

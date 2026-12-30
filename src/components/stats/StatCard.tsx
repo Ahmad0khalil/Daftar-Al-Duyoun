@@ -1,7 +1,6 @@
 import { borderRadius, colors, shadows, spacing } from "@/constants/theme";
-import { useLanguage } from "@/context/LanguageContext";
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 
 interface StatCardProps {
   title: string;
@@ -9,6 +8,7 @@ interface StatCardProps {
   icon: keyof typeof Ionicons.glyphMap;
   color: string;
   trend?: number;
+  style?: StyleProp<ViewStyle>;
 }
 
 export const StatCard: React.FC<StatCardProps> = ({
@@ -17,27 +17,22 @@ export const StatCard: React.FC<StatCardProps> = ({
   icon,
   color,
   trend,
+  style,
 }) => {
-  const { isRTL } = useLanguage();
-  const textDirection = {
-    textAlign: isRTL ? "right" : "left",
-    writingDirection: isRTL ? "rtl" : "ltr",
-  } as const;
-
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, style]}>
       <View style={[styles.iconContainer, { backgroundColor: `${color}15` }]}>
         <Ionicons name={icon} size={20} color={color} />
       </View>
       <View style={styles.content}>
-        <Text style={[styles.value, textDirection]} numberOfLines={1} adjustsFontSizeToFit>
+        <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
           {value}
         </Text>
-        <Text style={[styles.title, textDirection]} numberOfLines={1}>
+        <Text style={styles.title} numberOfLines={1}>
           {title}
         </Text>
         {trend !== undefined && (
-          <View style={[styles.trend, { direction: isRTL ? "rtl" : "ltr" }]}>
+          <View style={styles.trend}>
             <Ionicons
               name={trend >= 0 ? "trending-up" : "trending-down"}
               size={12}
@@ -79,7 +74,6 @@ const styles = StyleSheet.create({
   },
   content: {
     width: "100%",
-    direction: "ltr",
   },
   value: {
     fontSize: 22,

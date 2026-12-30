@@ -1,5 +1,11 @@
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { CurrencyTotals } from "@/services/dashboardService";
+import {
+  getCurrencyStatus,
+  getStatusColor,
+  getStatusIcon,
+} from "@/utils/balanceStatus";
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import {
@@ -11,18 +17,18 @@ import {
 } from "../../constants/theme";
 
 interface CustomerCardProps {
-  id: number;
   name: string;
-  balance: number;
+  activeCurrencies: string[];
+  totalsByCurrency: Record<string, CurrencyTotals>;
   onPress: () => void;
   onLongPress?: () => void;
   showBalance?: boolean;
 }
 
 export const CustomerCard: React.FC<CustomerCardProps> = ({
-  id,
   name,
-  balance,
+  activeCurrencies,
+  totalsByCurrency,
   onPress,
   onLongPress,
   showBalance = true,
@@ -30,33 +36,82 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
   const { format: formatCurrency } = useCurrency();
   const { t, isRTL } = useLanguage();
 
-  const isDebtor = balance > 0;
-  const isCreditor = balance < 0;
-  const balanceColor = isDebtor
-    ? colors.danger
-    : isCreditor
-      ? colors.success
-      : colors.gray;
-  const balanceIcon = isDebtor
-    ? "trending-up"
-    : isCreditor
-      ? "trending-down"
-      : "remove-circle-outline";
-  const balanceText = isDebtor
-    ? t("debtor")
-    : isCreditor
-      ? t("creditor")
-      : t("balanced");
-
   const getAvatarColor = () => {
-    const colorsList = [
+    const palette = [
       colors.primary,
       colors.secondary,
       colors.success,
       colors.warning,
       colors.danger,
     ];
-    return colorsList[name.length % colorsList.length];
+    return palette[name.length % palette.length];
+  };
+
+  const renderSubtitle = () => {
+    if (!showBalance) return null;
+
+    if (activeCurrencies.length === 0) {
+      return (
+        <View style={styles.badge}>
+          <Ionicons
+            name="remove-circle-outline"
+            size={12}
+            color={colors.muted[600]}
+          />
+          <Text style={[styles.badgeText, { color: colors.muted[600] }]}>
+            {t("balanced")}
+          </Text>
+        </View>
+      );
+    }
+
+    if (activeCurrencies.length === 1) {
+      const totals = totalsByCurrency[activeCurrencies[0]];
+      if (!totals) return null;
+      const status = getCurrencyStatus(totals.net);
+      const statusColor = getStatusColor(status);
+      return (
+        <View style={styles.badge}>
+          <Ionicons
+            name={getStatusIcon(status)}
+            size={12}
+            color={statusColor}
+          />
+          <Text style={[styles.badgeText, { color: statusColor }]}>
+            {t(status)}
+          </Text>
+        </View>
+      );
+    }
+
+    return (
+      <Text style={styles.multiCurrencyText}>
+        {activeCurrencies.join(" · ")}
+      </Text>
+    );
+  };
+
+  const renderBalanceLines = () => {
+    if (activeCurrencies.length === 0) {
+      return (
+        <Text style={[styles.balanceAmount, { color: colors.muted[600] }]}>
+          {formatCurrency(0)}
+        </Text>
+      );
+    }
+
+    return activeCurrencies.map((code) => {
+      const totals = totalsByCurrency[code];
+      if (!totals) return null;
+
+      const statusColor = getStatusColor(getCurrencyStatus(totals.net));
+
+      return (
+        <Text key={code} style={[styles.balanceAmount, { color: statusColor }]}>
+          {formatCurrency(Math.abs(totals.net), code)}
+        </Text>
+      );
+    });
   };
 
   return (
@@ -68,50 +123,19 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
     >
       <View style={styles.startSection}>
         <View style={[styles.avatar, { backgroundColor: getAvatarColor() }]}>
-          <Text style={styles.avatarText}>
-            {name.charAt(0).toUpperCase()}
-          </Text>
+          <Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text>
         </View>
         <View style={styles.info}>
-          <Text
-            style={[
-              styles.name,
-              {
-                textAlign: isRTL ? "right" : "left",
-                writingDirection: isRTL ? "rtl" : "ltr",
-              },
-            ]}
-            numberOfLines={1}
-          >
+          <Text style={styles.name} numberOfLines={1}>
             {name}
           </Text>
-          {showBalance && (
-            <View
-              style={[styles.badge, { direction: isRTL ? "rtl" : "ltr" }]}
-            >
-              <Ionicons name={balanceIcon} size={12} color={balanceColor} />
-              <Text
-                style={[
-                  styles.badgeText,
-                  {
-                    color: balanceColor,
-                    writingDirection: isRTL ? "rtl" : "ltr",
-                  },
-                ]}
-              >
-                {balanceText}
-              </Text>
-            </View>
-          )}
+          {renderSubtitle()}
         </View>
       </View>
 
       {showBalance && (
         <View style={styles.endSection}>
-          <Text style={[styles.balance, { color: balanceColor }]}>
-            {formatCurrency(Math.abs(balance))}
-          </Text>
-          {/* chevron is the only thing that needs manual RTL handling */}
+          <View style={styles.balanceLines}>{renderBalanceLines()}</View>
           <Ionicons
             name={isRTL ? "chevron-back" : "chevron-forward"}
             size={20}
@@ -125,7 +149,7 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: "row", // auto-flipped by direction prop
+    flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     backgroundColor: colors.white,
@@ -135,7 +159,7 @@ const styles = StyleSheet.create({
     ...shadows.small,
   },
   startSection: {
-    flexDirection: "row", // auto-flipped by direction prop
+    flexDirection: "row",
     alignItems: "center",
     flex: 1,
     gap: spacing.md,
@@ -154,7 +178,6 @@ const styles = StyleSheet.create({
   },
   info: {
     flex: 1,
-    direction: "ltr",
   },
   name: {
     ...typography.body,
@@ -162,7 +185,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   badge: {
-    flexDirection: "row", // auto-flipped by direction prop
+    flexDirection: "row",
     alignItems: "center",
     gap: 4,
   },
@@ -170,13 +193,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "500",
   },
+  multiCurrencyText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: colors.muted[600],
+  },
   endSection: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
   },
-  balance: {
-    ...typography.h4,
+  balanceLines: {
+    alignItems: "flex-end",
+    gap: 2,
+  },
+  balanceAmount: {
+    fontSize: 15,
     fontWeight: "700",
   },
 });

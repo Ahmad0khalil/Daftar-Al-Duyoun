@@ -4,28 +4,24 @@ import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { Ionicons } from "@expo/vector-icons";
 import {
-    I18nManager,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  I18nManager,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 export default function SettingsScreen() {
   const { t, language, setLanguage, isRTL } = useLanguage();
   const { currency, setCurrency, getCurrencyConfig } = useCurrency();
-  const titleDirection = {
-    textAlign: isRTL ? "right" : "left",
-    writingDirection: isRTL ? "rtl" : "ltr",
-  } as const;
 
   const languages: { code: Language; name: string }[] = [
     { code: "ar", name: t("arabic") },
     { code: "en", name: t("english") },
   ];
 
-  const currencyList: Currency[] = ["SYP", "USD", "TRY"];
+  const currencyList: Currency[] = ["SYP", "USD"];
 
   const syncRTL = (shouldBeRTL: boolean) => {
     I18nManager.allowRTL(shouldBeRTL);
@@ -36,7 +32,7 @@ export default function SettingsScreen() {
     <ScrollView style={styles.container}>
       {/* Language Section */}
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, titleDirection]}>{t("language")}</Text>
+        <Text style={styles.sectionTitle}>{t("language")}</Text>
         <View style={styles.optionsContainer}>
           {languages.map((lang) => (
             <TouchableOpacity
@@ -65,7 +61,7 @@ export default function SettingsScreen() {
 
       {/* Currency Section */}
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, titleDirection]}>{t("currency")}</Text>
+        <Text style={styles.sectionTitle}>{t("currency")}</Text>
         <View style={styles.currencyGrid}>
           {currencyList.map((curr) => (
             <TouchableOpacity
@@ -107,7 +103,7 @@ export default function SettingsScreen() {
 
       {/* About Section */}
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, titleDirection]}>{t("about")}</Text>
+        <Text style={styles.sectionTitle}>{t("about")}</Text>
         <View style={styles.aboutCard}>
           <Text style={styles.appName}>دفتر الديون / Debt Ledger</Text>
           <Text style={styles.version}>{t("version")} 1.0.0</Text>
@@ -129,7 +125,6 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...typography.h3,
-    direction: "ltr",
     marginBottom: spacing.lg,
   },
   optionsContainer: {

@@ -1,8 +1,8 @@
 import {
-    currencies,
-    Currency,
-    CurrencyConfig,
-    CurrencyContextType,
+  currencies,
+  Currency,
+  CurrencyConfig,
+  CurrencyContextType,
 } from "@/config/i18n";
 import { storage, STORAGE_KEYS } from "@/config/storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
@@ -50,17 +50,25 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   };
 
-  const format = (amount: number): string => {
-    const config = currencies[currency];
-    const formatted = new Intl.NumberFormat(
-      currency === "SYP" ? "ar-EG" : "en-US",
-      {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: currency === "SYP" ? 0 : 2,
-      },
-    ).format(Math.abs(amount));
+  // `currencyCode` lets callers format an amount in a specific currency
+  // (e.g. a per-currency dashboard card) instead of the globally selected
+  // one. When omitted, it falls back to the user's selected currency.
+  const format = (amount: number, currencyCode?: Currency | string): string => {
+    const resolvedCurrency = currencyCode ?? currency;
+    const config = (currencies as Record<string, CurrencyConfig>)[
+      resolvedCurrency
+    ];
+    const symbol = config?.symbol ?? resolvedCurrency;
 
-    return `${formatted} ${config.symbol}`;
+    // Always render digits as plain English/Latin numerals (0-9), no
+    // matter the currency or device locale — "ar-EG" would otherwise
+    // render Arabic-Indic digits (٠١٢٣...) here.
+    const formatted = new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: resolvedCurrency === "SYP" ? 0 : 2,
+    }).format(Math.abs(amount));
+
+    return `${formatted} ${symbol}`;
   };
 
   const getCurrencyConfig = (): CurrencyConfig => {

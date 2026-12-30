@@ -1,7 +1,9 @@
 import { Button } from "@/components/common/Button";
 import { Card } from "@/components/common/Card";
+import { CurrencySelector } from "@/components/common/CurrencySelector";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { SafeScreen } from "@/components/common/SafeScreen";
+import { Currency, currencies } from "@/config/i18n";
 import {
   borderRadius,
   colors,
@@ -9,11 +11,9 @@ import {
   spacing,
   typography,
 } from "@/constants/theme";
-import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useToast } from "@/context/ToastContext";
 import { addTransaction } from "@/services/transactionService";
-import { parseAmount } from "@/utils/formatters";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
@@ -30,31 +30,35 @@ import {
   View,
 } from "react-native";
 
+const QUICK_AMOUNTS: Record<Currency, number[]> = {
+  SYP: [50000, 100000, 250000, 500000, 1000000, 5000000],
+  USD: [5, 10, 20, 50, 100, 500],
+};
+
 export default function AddTransactionScreen() {
   const db = useSQLiteContext();
   const { t, isRTL } = useLanguage();
-  const { format: formatCurrency, getCurrencyConfig } = useCurrency();
   const { showToast } = useToast();
-  const labelDirection = {
-    direction: isRTL ? "rtl" : "ltr",
-    textAlign: Platform.OS === "web" && isRTL ? "right" : "left",
-    writingDirection: isRTL ? "rtl" : "ltr",
-  } as const;
 
   const [customerName, setCustomerName] = useState("");
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
+  const [currency, setCurrency] = useState<Currency>("SYP");
   const [type, setType] = useState<"debt" | "payment">("debt");
   const [loading, setLoading] = useState(false);
   const [customerSuggestions, setCustomerSuggestions] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
-  const currencySymbol = getCurrencyConfig().symbol;
+  const currencySymbol = currencies[currency].symbol;
+
+  const handleCurrencyChange = (cur: Currency) => {
+    setCurrency(cur);
+    setAmount(""); // reset amount when currency changes to avoid confusion
+  };
 
   const handleCustomerNameChange = async (text: string) => {
     setCustomerName(text);
     if (text.length > 1) {
-      // Search for existing customers
       try {
         const result = await db.getAllAsync<{ name: string }>(
           "SELECT name FROM customers WHERE name LIKE ? LIMIT 5",
@@ -82,7 +86,7 @@ export default function AddTransactionScreen() {
       return false;
     }
 
-    const amountValue = parseAmount(amount);
+    const amountValue = parseFloat(amount);
     if (isNaN(amountValue) || amountValue <= 0) {
       Alert.alert(t("error"), t("enter_valid_amount"));
       return false;
@@ -93,7 +97,6 @@ export default function AddTransactionScreen() {
       return false;
     }
 
-    // Optional: Add max length validation for description
     if (description && description.length > 255) {
       Alert.alert(t("error"), t("description_too_long"));
       return false;
@@ -105,7 +108,7 @@ export default function AddTransactionScreen() {
   const handleSave = async () => {
     if (!validateForm()) return;
 
-    const amountValue = parseAmount(amount);
+    const amountValue = parseFloat(amount);
     setLoading(true);
 
     try {
@@ -115,6 +118,7 @@ export default function AddTransactionScreen() {
         amountValue,
         type,
         description || null,
+        currency,
       );
       showToast(
         type === "debt" ? t("debt_added") : t("payment_added"),
@@ -130,9 +134,7 @@ export default function AddTransactionScreen() {
   };
 
   const getPlaceholderAmount = () => {
-    if (type === "debt") {
-      return `0.00 ${currencySymbol} (${t("debt")})`;
-    }
+    if (type === "debt") return `0.00 ${currencySymbol} (${t("debt")})`;
     return `0.00 ${currencySymbol} (${t("payment")})`;
   };
 
@@ -163,11 +165,7 @@ export default function AddTransactionScreen() {
                 color={colors.dark}
               />
             </TouchableOpacity>
-            <Text
-              style={[styles.headerTitle, labelDirection]}
-            >
-              {t("add_transaction")}
-            </Text>
+            <Text style={styles.headerTitle}>{t("add_transaction")}</Text>
             <View style={styles.placeholder} />
           </View>
 
@@ -175,7 +173,7 @@ export default function AddTransactionScreen() {
           <Card variant="elevated" style={styles.formCard}>
             {/* Customer Name Input */}
             <View style={styles.inputGroup}>
-              <Text style={[styles.label, labelDirection]}>{t("customer_name")}</Text>
+              <Text style={styles.label}>{t("customer_name")}</Text>
               <View style={styles.inputWrapper}>
                 <TextInput
                   style={[
@@ -227,9 +225,18 @@ export default function AddTransactionScreen() {
               )}
             </View>
 
+            {/* Currency Selector — above amount so symbol is always correct */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>{t("currency")}</Text>
+              <CurrencySelector
+                value={currency}
+                onChange={handleCurrencyChange}
+              />
+            </View>
+
             {/* Amount Input */}
             <View style={styles.inputGroup}>
-              <Text style={[styles.label, labelDirection]}>{t("amount")}</Text>
+              <Text style={styles.label}>{t("amount")}</Text>
               <View style={styles.amountWrapper}>
                 <TextInput
                   style={styles.amountInput}
@@ -247,7 +254,7 @@ export default function AddTransactionScreen() {
 
             {/* Description Input */}
             <View style={styles.inputGroup}>
-              <Text style={[styles.label, labelDirection]}>{t("description")}</Text>
+              <Text style={styles.label}>{t("description")}</Text>
               <View style={styles.inputWrapper}>
                 <TextInput
                   style={[
@@ -283,9 +290,10 @@ export default function AddTransactionScreen() {
                 </Text>
               )}
             </View>
+
             {/* Transaction Type */}
             <View style={styles.inputGroup}>
-              <Text style={[styles.label, labelDirection]}>{t("transaction_type")}</Text>
+              <Text style={styles.label}>{t("transaction_type")}</Text>
               <View style={styles.typeContainer}>
                 <TouchableOpacity
                   style={[
@@ -307,11 +315,6 @@ export default function AddTransactionScreen() {
                   >
                     {t("debt")}
                   </Text>
-                  {type === "debt" && (
-                    <View style={styles.typeBadge}>
-                      <Text style={styles.typeBadgeText}>{t("debtor")}</Text>
-                    </View>
-                  )}
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -334,11 +337,6 @@ export default function AddTransactionScreen() {
                   >
                     {t("payment")}
                   </Text>
-                  {type === "payment" && (
-                    <View style={[styles.typeBadge, styles.typeBadgePayment]}>
-                      <Text style={styles.typeBadgeText}>{t("creditor")}</Text>
-                    </View>
-                  )}
                 </TouchableOpacity>
               </View>
             </View>
@@ -356,18 +354,20 @@ export default function AddTransactionScreen() {
             </View>
           </Card>
 
-          {/* Quick Amount Buttons */}
+          {/* Quick Amount Buttons — reactive to selected currency */}
           <View style={styles.quickAmounts}>
-            <Text style={[styles.quickAmountsTitle, labelDirection]}>{t("quick_amounts")}</Text>
+            <Text style={styles.quickAmountsTitle}>{t("quick_amounts")}</Text>
             <View style={styles.quickAmountsGrid}>
-              {[1000, 5000, 10000, 50000, 100000, 500000].map((quickAmount) => (
+              {QUICK_AMOUNTS[currency].map((quickAmount) => (
                 <TouchableOpacity
                   key={quickAmount}
                   style={styles.quickAmountButton}
                   onPress={() => setAmount(quickAmount.toString())}
                 >
                   <Text style={styles.quickAmountText}>
-                    {formatCurrency(quickAmount)}
+                    {currencySymbol}
+                    {/* Always render English digits, regardless of device locale */}
+                    {quickAmount.toLocaleString("en-US")}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -386,7 +386,6 @@ export default function AddTransactionScreen() {
               }
               style={styles.saveButton}
             />
-
             <Button
               title={t("cancel")}
               onPress={() => router.back()}
@@ -436,7 +435,6 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     ...typography.h3,
-    flex: 1,
   },
   placeholder: {
     width: 40,
@@ -495,6 +493,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.dark,
   },
+  // Amount
   amountWrapper: {
     flexDirection: "row",
     alignItems: "center",
@@ -535,6 +534,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     textAlign: "right",
   },
+  // Transaction type
   typeContainer: {
     flexDirection: "row",
     gap: spacing.md,
@@ -548,7 +548,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: colors.white,
     gap: spacing.sm,
-    position: "relative",
   },
   typeButtonActive: {
     backgroundColor: colors.danger,
@@ -566,23 +565,6 @@ const styles = StyleSheet.create({
   typeButtonTextActive: {
     color: colors.white,
   },
-  typeBadge: {
-    position: "absolute",
-    top: -8,
-    right: -8,
-    backgroundColor: colors.danger,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: 2,
-    borderRadius: borderRadius.round,
-  },
-  typeBadgePayment: {
-    backgroundColor: colors.success,
-  },
-  typeBadgeText: {
-    fontSize: 10,
-    color: colors.white,
-    fontWeight: "600",
-  },
   infoCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -598,6 +580,7 @@ const styles = StyleSheet.create({
     color: colors.primary,
     lineHeight: 18,
   },
+  // Quick amounts
   quickAmounts: {
     marginHorizontal: spacing.xl,
     marginBottom: spacing.xl,

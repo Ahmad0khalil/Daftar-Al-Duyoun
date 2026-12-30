@@ -1,44 +1,115 @@
+import { CurrencyTotals } from "@/services/dashboardService";
 import { SQLiteDatabase } from "expo-sqlite";
 
-export type CustomerSummary = {
-  id: number;
-  name: string;
-  balance: number;
+export type CustomerBalances = {
+  totals_by_currency: Record<string, CurrencyTotals>;
+  active_currencies: string[];
 };
 
-export type CustomerDetails = {
+export type CustomerSummary = CustomerBalances & {
   id: number;
   name: string;
-  balance: number;
-  total_debts: number;
-  total_payments: number;
+};
+
+export type CustomerDetails = CustomerSummary & {
   transactions: Transaction[];
 };
 
 export type Transaction = {
   id: number;
-  type: string;
+  type: "debt" | "payment";
   amount: number;
+  currency: string;
   created_at: number;
   formatted_date?: string;
   description?: string;
+};
+
+const EMPTY_BALANCES: CustomerBalances = {
+  totals_by_currency: {},
+  active_currencies: [],
+};
+
+type CurrencyRow = {
+  customer_id: number;
+  currency: string;
+  total_debts: number;
+  total_payments: number;
+};
+
+const buildCustomerBalances = (
+  rows: Omit<CurrencyRow, "customer_id">[],
+): CustomerBalances => {
+  const totals_by_currency: Record<string, CurrencyTotals> = {};
+  const active_currencies: string[] = [];
+
+  for (const row of rows) {
+    totals_by_currency[row.currency] = {
+      debts: row.total_debts,
+      payments: row.total_payments,
+      net: row.total_debts - row.total_payments,
+    };
+    active_currencies.push(row.currency);
+  }
+
+  return { totals_by_currency, active_currencies };
+};
+
+// Fetches per-currency debt/payment totals for one or more customers in a
+// single query, grouped so a customer who owes in SYP and is owed in USD
+// at the same time keeps those two balances separate.
+const getBalancesByCustomer = async (
+  db: SQLiteDatabase,
+  customerIds: number[],
+): Promise<Map<number, CustomerBalances>> => {
+  if (customerIds.length === 0) return new Map();
+
+  const placeholders = customerIds.map(() => "?").join(", ");
+  const rows = await db.getAllAsync<CurrencyRow>(
+    `
+    SELECT
+      customer_id,
+      currency,
+      COALESCE(SUM(CASE WHEN type = 'debt' THEN amount ELSE 0 END), 0) as total_debts,
+      COALESCE(SUM(CASE WHEN type = 'payment' THEN amount ELSE 0 END), 0) as total_payments
+    FROM transactions
+    WHERE customer_id IN (${placeholders})
+    GROUP BY customer_id, currency
+    `,
+    customerIds,
+  );
+
+  const rowsByCustomer = new Map<number, CurrencyRow[]>();
+  for (const row of rows) {
+    const existing = rowsByCustomer.get(row.customer_id) ?? [];
+    existing.push(row);
+    rowsByCustomer.set(row.customer_id, existing);
+  }
+
+  const balancesByCustomer = new Map<number, CustomerBalances>();
+  for (const [customerId, customerRows] of rowsByCustomer) {
+    balancesByCustomer.set(customerId, buildCustomerBalances(customerRows));
+  }
+
+  return balancesByCustomer;
 };
 
 export const getLedgerData = async (
   db: SQLiteDatabase,
 ): Promise<CustomerSummary[]> => {
   try {
-    const query = `
-      SELECT 
-        c.id, 
-        c.name, 
-        COALESCE(SUM(t.amount), 0) as balance
-      FROM customers c
-      LEFT JOIN transactions t ON c.id = t.customer_id
-      GROUP BY c.id, c.name
-      ORDER BY c.name ASC
-    `;
-    return await db.getAllAsync<CustomerSummary>(query);
+    const customers = await db.getAllAsync<{ id: number; name: string }>(
+      `SELECT id, name FROM customers ORDER BY name ASC`,
+    );
+    const balances = await getBalancesByCustomer(
+      db,
+      customers.map((c) => c.id),
+    );
+
+    return customers.map((customer) => ({
+      ...customer,
+      ...(balances.get(customer.id) ?? EMPTY_BALANCES),
+    }));
   } catch (error) {
     console.error("Error getting ledger data:", error);
     throw error;
@@ -50,33 +121,19 @@ export const getCustomerDetails = async (
   customerId: number,
 ): Promise<CustomerDetails | null> => {
   try {
-    const customerResult = await db.getFirstAsync<{
-      id: number;
-      name: string;
-      balance: number;
-      total_debts: number;
-      total_payments: number;
-    }>(
-      `
-      SELECT 
-        c.id,
-        c.name,
-        COALESCE(SUM(t.amount), 0) as balance,
-        COALESCE(SUM(CASE WHEN t.type = 'debt' THEN t.amount ELSE 0 END), 0) as total_debts,
-        COALESCE(SUM(CASE WHEN t.type = 'payment' THEN ABS(t.amount) ELSE 0 END), 0) as total_payments
-      FROM customers c
-      LEFT JOIN transactions t ON c.id = t.customer_id
-      WHERE c.id = ?
-      GROUP BY c.id, c.name
-      `,
+    const customer = await db.getFirstAsync<{ id: number; name: string }>(
+      `SELECT id, name FROM customers WHERE id = ?`,
       [customerId],
     );
+    if (!customer) return null;
 
-    if (!customerResult) return null;
+    const balances = await getBalancesByCustomer(db, [customerId]);
 
-    const transactions = await db.getAllAsync<Transaction>(
+    const transactions = await db.getAllAsync<
+      Omit<Transaction, "formatted_date">
+    >(
       `
-      SELECT id, type, amount, created_at, description
+      SELECT id, type, amount, currency, created_at, description
       FROM transactions
       WHERE customer_id = ?
       ORDER BY created_at DESC
@@ -85,7 +142,8 @@ export const getCustomerDetails = async (
     );
 
     return {
-      ...customerResult,
+      ...customer,
+      ...(balances.get(customerId) ?? EMPTY_BALANCES),
       transactions: transactions.map((t) => ({
         ...t,
         formatted_date: formatDate(t.created_at),
@@ -102,16 +160,20 @@ export const addCustomerTransaction = async (
   customerId: number,
   amount: number,
   type: "debt" | "payment",
+  currency: string,
   description?: string | null,
 ) => {
   try {
-    const signedAmount = type === "debt" ? amount : -amount;
     const now = Math.floor(Date.now() / 1000);
 
+    // Amount is always stored positive — `type` alone carries debt vs.
+    // payment, matching dashboardService's convention. (Previously this
+    // negated payment amounts before storing, which the dashboard's totals
+    // never accounted for.)
     await db.runAsync(
-      `INSERT INTO transactions (customer_id, type, amount, created_at, updated_at, description)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [customerId, type, signedAmount, now, now, description || null],
+      `INSERT INTO transactions (customer_id, type, amount, currency, created_at, updated_at, description)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [customerId, type, amount, currency, now, now, description || null],
     );
     return { success: true };
   } catch (error) {
@@ -156,15 +218,19 @@ export const searchCustomers = async (
   searchTerm: string,
 ): Promise<CustomerSummary[]> => {
   try {
-    const query = `
-      SELECT c.id, c.name, COALESCE(SUM(t.amount), 0) as balance
-      FROM customers c
-      LEFT JOIN transactions t ON c.id = t.customer_id
-      WHERE c.name LIKE ?
-      GROUP BY c.id, c.name
-      ORDER BY c.name ASC
-    `;
-    return await db.getAllAsync<CustomerSummary>(query, [`%${searchTerm}%`]);
+    const customers = await db.getAllAsync<{ id: number; name: string }>(
+      `SELECT id, name FROM customers WHERE name LIKE ? ORDER BY name ASC`,
+      [`%${searchTerm}%`],
+    );
+    const balances = await getBalancesByCustomer(
+      db,
+      customers.map((c) => c.id),
+    );
+
+    return customers.map((customer) => ({
+      ...customer,
+      ...(balances.get(customer.id) ?? EMPTY_BALANCES),
+    }));
   } catch (error) {
     console.error("Error searching customers:", error);
     throw error;

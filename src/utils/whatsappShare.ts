@@ -1,80 +1,109 @@
-import { Language, translations } from "@/config/i18n";
+import { currencies, Language, translations } from "@/config/i18n";
+import { CurrencyTotals } from "@/services/dashboardService";
 import * as Clipboard from "expo-clipboard";
-import Constants, { ExecutionEnvironment } from "expo-constants";
 import { Alert, Linking, Platform } from "react-native";
 import { formatLevantDate } from "./date";
 
+interface LedgerTransaction {
+  id: number;
+  created_at: number;
+  description?: string;
+  amount: number;
+  currency: string;
+  type: "debt" | "payment";
+}
+
 interface LedgerShareData {
   customerName: string;
-  transactions: {
-    id: number;
-    date: string;
-    created_at: number;
-    description: string;
-    amount: number;
-    type: "debt" | "payment";
-  }[];
-  totalBalance: number;
-  currency: string;
+  transactions: LedgerTransaction[];
+  totalsByCurrency: Record<string, CurrencyTotals>;
 }
 
 const t = (language: Language, key: keyof typeof translations.en): string => {
   return translations[language][key] || translations.en[key] || key;
 };
 
+// Looks up a currency's display symbol, falling back to the raw code for
+// any currency that isn't in the config (defensive, since this value
+// ultimately comes from a database column rather than a fixed enum).
+const symbolFor = (code: string): string =>
+  (currencies as Record<string, { symbol: string }>)[code]?.symbol ?? code;
+
 export const formatLedgerForWhatsApp = (
   data: LedgerShareData,
   language: Language = "ar",
 ): string => {
-  const { customerName, transactions, totalBalance, currency } = data;
-
-  const nowTimestamp = Math.floor(Date.now() / 1000);
-  const headerDate = formatLevantDate(nowTimestamp, language);
+  const { customerName, transactions, totalsByCurrency } = data;
 
   const formatNumber = (n: number) => Math.abs(n).toLocaleString("en-US");
 
-  let message = `🧾 *${customerName}* - ${t(language, "statement_title")}\n`;
-  message += `━━━━━━━━━━━━━━━━━━━━\n`;
+  const lines: string[] = [];
 
+  // Header
+  lines.push(
+    `📋 ${t(language, "statement_title")}`,
+    "",
+    `${t(language, "customer")}: ${customerName}`,
+    `${t(language, "date")}: ${formatLevantDate(
+      Math.floor(Date.now() / 1000),
+      language,
+    )}`,
+    "",
+    "━━━━━━━━━━━━━━━━━━",
+    "",
+  );
+
+  // Transactions
   if (transactions.length === 0) {
-    message += `📭 ${t(language, "no_transactions")}\n`;
+    lines.push(`📭 ${t(language, "no_transactions")}`);
   } else {
-    transactions.forEach((transaction) => {
-      const shortDate = formatLevantDate(transaction.created_at, language);
-      const sign = transaction.type === "debt" ? "+" : "-";
-      const amount = formatNumber(transaction.amount);
-      const emoji = transaction.type === "debt" ? "📝" : "💵";
+    transactions.forEach((tx) => {
+      const sign = tx.type === "debt" ? "+" : "-";
 
-      // All on one line for compact view
-      message += `${shortDate} ${emoji} ${sign}${amount} ${currency}`;
+      lines.push(
+        formatLevantDate(tx.created_at, language),
+        `${sign} ${formatNumber(tx.amount)} ${symbolFor(tx.currency)}`,
+      );
 
-      // Add description if exists
-      const hasCustomDescription =
-        transaction.description &&
-        transaction.description !== t(language, "debt") &&
-        transaction.description !== t(language, "payment");
-
-      if (hasCustomDescription) {
-        message += ` • ${transaction.description}`;
+      if (tx.description?.trim()) {
+        lines.push(tx.description.trim());
       }
-      message += `\n`;
+
+      lines.push("");
     });
   }
 
-  message += `━━━━━━━━━━━━━━━━━━━━\n`;
-  message += `💰 *${t(language, "statement_balance")}:* `;
-  const balanceSign = totalBalance > 0 ? "+" : "";
-  message += `${balanceSign}${formatNumber(totalBalance)} ${currency}\n`;
+  // Balance
+  lines.push(
+    "━━━━━━━━━━━━━━━━━━",
+    "",
+    `💰 ${t(language, "statement_balance")}`,
+    "",
+  );
 
-  if (totalBalance > 0) {
-    message += `⚠️ ${t(language, "please_pay")}\n`;
-  } else if (totalBalance < 0) {
-    message += `✅ ${t(language, "credit_balance")}\n`;
+  const activeCurrencies = Object.keys(totalsByCurrency);
+
+  if (activeCurrencies.length === 0) {
+    lines.push(t(language, "balanced"));
+  } else {
+    activeCurrencies.forEach((currency) => {
+      const { net } = totalsByCurrency[currency];
+
+      const status =
+        net > 0 ? t(language, "pending") : t(language, "credit_balance");
+
+      lines.push(
+        `${currency.toUpperCase()}: ${formatNumber(net)} ${symbolFor(
+          currency,
+        )} ${status}`,
+      );
+    });
   }
 
-  message += `📱 _${t(language, "statement_footer")}_`;
+  // Footer
+  lines.push("", "━━━━━━━━━━━━━━━━━━", "", t(language, "statement_footer"));
 
-  return message;
+  return lines.join("\n");
 };
 
 export const shareViaWhatsApp = async (
@@ -84,31 +113,13 @@ export const shareViaWhatsApp = async (
   try {
     const encodedMessage = encodeURIComponent(message);
     const whatsappUrl = `whatsapp://send?text=${encodedMessage}`;
+    const canOpen = await Linking.canOpenURL(whatsappUrl);
 
-    try {
+    if (canOpen) {
       await Linking.openURL(whatsappUrl);
-      return;
-    } catch {
-      const isExpoGoOnIOS =
-        Platform.OS === "ios" &&
-        Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
-      let useNeutralFallback = isExpoGoOnIOS;
-
-      if (Platform.OS === "ios" && !isExpoGoOnIOS) {
-        try {
-          if (await Linking.canOpenURL("whatsapp://")) {
-            return;
-          }
-        } catch {
-          useNeutralFallback = true;
-        }
-      }
-
+    } else {
       Alert.alert(
-        t(
-          language,
-          useNeutralFallback ? "whatsapp_not_opened" : "whatsapp_not_installed",
-        ),
+        t(language, "whatsapp_not_installed"),
         t(language, "whatsapp_open_web"),
         [
           { text: t(language, "cancel"), style: "cancel" },

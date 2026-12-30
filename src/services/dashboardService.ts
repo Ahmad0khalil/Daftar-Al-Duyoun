@@ -1,9 +1,14 @@
 import { SQLiteDatabase } from "expo-sqlite";
 
+export interface CurrencyTotals {
+  debts: number;
+  payments: number;
+  net: number;
+}
+
 export interface DashboardSummary {
-  total_debts: number;
-  total_payments: number;
-  net_balance: number;
+  totals_by_currency: Record<string, CurrencyTotals>;
+  active_currencies: string[];
   customers_count: number;
   transactions_count: number;
 }
@@ -14,6 +19,7 @@ export interface RecentTransaction {
   customer_name: string;
   type: "debt" | "payment";
   amount: number;
+  currency: string;
   description?: string;
   created_at: number;
 }
@@ -22,32 +28,44 @@ export const getDashboardSummary = async (
   db: SQLiteDatabase,
 ): Promise<DashboardSummary> => {
   try {
-    const transactionResult = await db.getFirstAsync<{
+    // Dynamically groups by whatever currencies exist in the DB
+    const currencyRows = await db.getAllAsync<{
+      currency: string;
       total_debts: number;
       total_payments: number;
     }>(`
-      SELECT 
+      SELECT
+        currency,
         COALESCE(SUM(CASE WHEN type = 'debt' THEN amount ELSE 0 END), 0) as total_debts,
-        COALESCE(SUM(CASE WHEN type = 'payment' THEN ABS(amount) ELSE 0 END), 0) as total_payments
+        COALESCE(SUM(CASE WHEN type = 'payment' THEN amount ELSE 0 END), 0) as total_payments
       FROM transactions
+      GROUP BY currency
+      ORDER BY currency
     `);
 
-    const customersResult = await db.getFirstAsync<{ count: number }>(`
-      SELECT COUNT(*) as count FROM customers
-    `);
+    const totals_by_currency: Record<string, CurrencyTotals> = {};
+    const active_currencies: string[] = [];
 
-    const transactionsResult = await db.getFirstAsync<{ count: number }>(`
-      SELECT COUNT(*) as count FROM transactions
-    `);
+    for (const row of currencyRows) {
+      totals_by_currency[row.currency] = {
+        debts: row.total_debts,
+        payments: row.total_payments,
+        net: row.total_debts - row.total_payments,
+      };
+      active_currencies.push(row.currency);
+    }
 
-    const total_debts = transactionResult?.total_debts || 0;
-    const total_payments = transactionResult?.total_payments || 0;
-    const net_balance = total_debts - total_payments;
+    const customersResult = await db.getFirstAsync<{ count: number }>(
+      `SELECT COUNT(*) as count FROM customers`,
+    );
+
+    const transactionsResult = await db.getFirstAsync<{ count: number }>(
+      `SELECT COUNT(*) as count FROM transactions`,
+    );
 
     return {
-      total_debts,
-      total_payments,
-      net_balance,
+      totals_by_currency,
+      active_currencies,
       customers_count: customersResult?.count || 0,
       transactions_count: transactionsResult?.count || 0,
     };
@@ -64,22 +82,22 @@ export const getRecentTransactions = async (
   try {
     const transactions = await db.getAllAsync<RecentTransaction>(
       `
-      SELECT 
+      SELECT
         t.id,
         t.customer_id,
         c.name as customer_name,
         t.type,
         t.amount,
-        t.created_at,
-        t.description
+        t.currency,
+        t.description,
+        t.created_at
       FROM transactions t
       JOIN customers c ON t.customer_id = c.id
       ORDER BY t.created_at DESC
       LIMIT ?
-    `,
+      `,
       [limit],
     );
-
     return transactions;
   } catch (error) {
     console.error("Error getting recent transactions:", error);

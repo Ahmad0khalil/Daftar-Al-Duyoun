@@ -3,51 +3,51 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { SafeScreen } from "@/components/common/SafeScreen";
 import { CustomerHeader } from "@/components/customers/CustomerHeader";
+import { CurrencyBalancesSection } from "@/components/dashboard/CurrencyBalancesSection";
 import { FloatingButton } from "@/components/FloatingButton";
-import { StatCard } from "@/components/stats/StatCard";
 import { TransactionCard } from "@/components/transactions/TransactionCard";
 import { TransactionModal } from "@/components/transactions/TransactionModal";
+import { Currency } from "@/config/i18n";
 import { borderRadius, colors, shadows, spacing } from "@/constants/theme";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useToast } from "@/context/ToastContext";
 import {
-    addCustomerTransaction,
-    CustomerDetails,
-    deleteCustomer,
-    deleteTransaction,
-    getCustomerDetails,
+  addCustomerTransaction,
+  CustomerDetails,
+  deleteCustomer,
+  deleteTransaction,
+  getCustomerDetails,
 } from "@/services/ledgerService";
 import {
-    formatLedgerForWhatsApp,
-    shareViaWhatsApp,
+  formatLedgerForWhatsApp,
+  shareViaWhatsApp,
 } from "@/utils/whatsappShare";
 import { Ionicons } from "@expo/vector-icons";
 import {
-    router,
-    useFocusEffect,
-    useLocalSearchParams,
-    useNavigation,
+  router,
+  useFocusEffect,
+  useLocalSearchParams,
+  useNavigation,
 } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import {
-    Alert,
-    Platform,
-    RefreshControl,
-    ScrollView,
-    Share,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  RefreshControl,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 export default function CustomerDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
   const { t, isRTL, language } = useLanguage();
-  const { format: formatCurrency, getCurrencyConfig } = useCurrency();
+  const { format: formatCurrency } = useCurrency();
   const { showToast } = useToast();
   const navigation = useNavigation();
 
@@ -63,7 +63,6 @@ export default function CustomerDetailsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
 
   const loadCustomerData = async () => {
     try {
@@ -91,22 +90,26 @@ export default function CustomerDetailsScreen() {
   const handleAddTransaction = async (
     amount: number,
     type: "debt" | "payment",
+    currency: Currency,
     description?: string,
   ) => {
-    setSubmitting(true);
     try {
-      await addCustomerTransaction(db, parseInt(id), amount, type, description);
+      await addCustomerTransaction(
+        db,
+        parseInt(id),
+        amount,
+        type,
+        currency,
+        description,
+      );
       await loadCustomerData();
       showToast(
         type === "debt" ? t("debt_added") : t("payment_added"),
         "success",
       );
-      return Promise.resolve();
     } catch (error) {
       console.error("Error adding transaction:", error);
       throw error;
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -114,12 +117,16 @@ export default function CustomerDetailsScreen() {
     transactionId: number,
     amount: number,
     type: string,
+    currency: string,
   ) => {
     Alert.alert(
       t("delete_transaction"),
       t("delete_transaction_confirm")
         .replace("{type}", type === "debt" ? t("debt") : t("payment"))
-        .replace("{amount}", formatCurrency(Math.abs(amount))),
+        .replace(
+          "{amount}",
+          formatCurrency(Math.abs(amount), currency as Currency),
+        ),
       [
         { text: t("cancel"), style: "cancel" },
         {
@@ -167,21 +174,18 @@ export default function CustomerDetailsScreen() {
   const buildShareData = () => {
     if (!customer) return null;
 
-    const currencySymbol = getCurrencyConfig().symbol;
-
     return {
       customerName: customer.name,
       transactions: customer.transactions.map((tx) => ({
         id: tx.id,
-        date: tx.formatted_date ?? new Date(tx.created_at * 1000).toISOString(),
         created_at: tx.created_at,
         description:
           tx.description || (tx.type === "debt" ? t("debt") : t("payment")),
         amount: tx.amount,
-        type: tx.type as "debt" | "payment",
+        currency: tx.currency,
+        type: tx.type,
       })),
-      totalBalance: customer.balance,
-      currency: currencySymbol,
+      totalsByCurrency: customer.totals_by_currency,
     };
   };
 
@@ -201,7 +205,7 @@ export default function CustomerDetailsScreen() {
 
     try {
       await Share.share({
-        message: message,
+        message,
         title: `${t("statement_for")} ${customer?.name}`,
       });
       showToast(t("share_success"), "success");
@@ -209,27 +213,6 @@ export default function CustomerDetailsScreen() {
       console.error("Error sharing:", error);
       showToast(t("share_error"), "error");
     }
-  };
-
-  const getBalanceColor = () => {
-    if (!customer) return colors.muted[600];
-    if (customer.balance > 0) return colors.danger;
-    if (customer.balance < 0) return colors.success;
-    return colors.muted[600];
-  };
-
-  const getBalanceIcon = () => {
-    if (!customer) return "remove-circle-outline";
-    if (customer.balance > 0) return "trending-up";
-    if (customer.balance < 0) return "trending-down";
-    return "remove-circle-outline";
-  };
-
-  const getBalanceText = () => {
-    if (!customer) return t("balanced");
-    if (customer.balance > 0) return t("debtor");
-    if (customer.balance < 0) return t("creditor");
-    return t("balanced");
   };
 
   if (loading) {
@@ -263,13 +246,11 @@ export default function CustomerDetailsScreen() {
         }
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
         <CustomerHeader
           customerName={customer.name}
           onDelete={handleDeleteCustomer}
         />
 
-        {/* Customer Info Card */}
         <Card variant="elevated" style={styles.infoCard}>
           <View style={styles.avatarContainer}>
             <Text style={styles.avatarText}>
@@ -277,60 +258,15 @@ export default function CustomerDetailsScreen() {
             </Text>
           </View>
 
-          <Text
-            style={[
-              styles.customerName,
-              { writingDirection: isRTL ? "rtl" : "ltr" },
-            ]}
-          >
-            {customer.name}
-          </Text>
-
-          {/* Balance Section */}
-          <View style={styles.balanceSection}>
-            <Text style={styles.balanceLabel}>{t("current_balance")}</Text>
-            <Text
-              style={[styles.balanceAmount, { color: getBalanceColor() }]}
-              adjustsFontSizeToFit
-              numberOfLines={1}
-            >
-              {formatCurrency(Math.abs(customer.balance))}
-            </Text>
-            <View
-              style={[
-                styles.balanceBadge,
-                { backgroundColor: `${getBalanceColor()}15` },
-              ]}
-            >
-              <Ionicons
-                name={getBalanceIcon()}
-                size={16}
-                color={getBalanceColor()}
-              />
-              <Text style={[styles.badgeText, { color: getBalanceColor() }]}>
-                {getBalanceText()}
-              </Text>
-            </View>
-          </View>
-
-          {/* Summary Stats */}
-          <View style={styles.summaryStats}>
-            <StatCard
-              title={t("total_debt")}
-              value={formatCurrency(customer.total_debts)}
-              icon="trending-up"
-              color={colors.danger}
-            />
-            <StatCard
-              title={t("total_paid")}
-              value={formatCurrency(customer.total_payments)}
-              icon="trending-down"
-              color={colors.success}
-            />
-          </View>
+          <Text style={styles.customerName}>{customer.name}</Text>
         </Card>
 
-        {/* Share Statement Section - New UI */}
+        <CurrencyBalancesSection
+          activeCurrencies={customer.active_currencies}
+          totalsByCurrency={customer.totals_by_currency}
+          style={styles.balancesSection}
+        />
+
         <View style={styles.shareSection}>
           <View style={styles.shareHeader}>
             <Ionicons
@@ -342,7 +278,6 @@ export default function CustomerDetailsScreen() {
           </View>
 
           <View style={styles.shareOptions}>
-            {/* WhatsApp Button */}
             <TouchableOpacity
               style={[styles.shareOption, styles.whatsappOption]}
               onPress={handleShareViaWhatsApp}
@@ -357,7 +292,6 @@ export default function CustomerDetailsScreen() {
               </Text>
             </TouchableOpacity>
 
-            {/* General Share Button */}
             <TouchableOpacity
               style={[styles.shareOption, styles.generalShareOption]}
               onPress={handleGeneralShare}
@@ -378,20 +312,8 @@ export default function CustomerDetailsScreen() {
           </View>
         </View>
 
-        {/* Transactions History */}
         <View style={styles.transactionsSection}>
-          <Text
-            style={[
-              styles.sectionTitle,
-              {
-                direction: isRTL ? "rtl" : "ltr",
-                writingDirection: isRTL ? "rtl" : "ltr",
-                textAlign: Platform.OS === "web" && isRTL ? "right" : "left",
-              },
-            ]}
-          >
-            {t("transaction_history")}
-          </Text>
+          <Text style={styles.sectionTitle}>{t("transaction_history")}</Text>
 
           {customer.transactions.length === 0 ? (
             <EmptyState
@@ -405,13 +327,14 @@ export default function CustomerDetailsScreen() {
             customer.transactions.map((transaction) => (
               <TransactionCard
                 key={transaction.id}
-                transaction={transaction as any}
+                transaction={transaction}
                 showCustomerName={false}
                 onLongPress={() =>
                   handleDeleteTransaction(
                     transaction.id,
                     transaction.amount,
                     transaction.type,
+                    transaction.currency,
                   )
                 }
                 onDelete={() =>
@@ -419,6 +342,7 @@ export default function CustomerDetailsScreen() {
                     transaction.id,
                     transaction.amount,
                     transaction.type,
+                    transaction.currency,
                   )
                 }
               />
@@ -426,7 +350,6 @@ export default function CustomerDetailsScreen() {
           )}
         </View>
 
-        {/* Quick Stats Footer */}
         <View style={styles.footerStats}>
           <View style={styles.footerStatItem}>
             <Ionicons
@@ -477,6 +400,7 @@ const styles = StyleSheet.create({
   },
   infoCard: {
     margin: spacing.md,
+    marginBottom: 0,
     alignItems: "center",
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.md,
@@ -499,42 +423,11 @@ const styles = StyleSheet.create({
   customerName: {
     fontSize: 24,
     fontWeight: "700",
-    marginBottom: spacing.lg,
     textAlign: "center",
   },
-  balanceSection: {
-    alignItems: "center",
-    width: "100%",
-    marginBottom: spacing.lg,
-  },
-  balanceLabel: {
-    fontSize: 13,
-    color: colors.muted[600],
-    marginBottom: spacing.xs,
-    fontWeight: "500",
-  },
-  balanceAmount: {
-    fontSize: 40,
-    fontWeight: "700",
-    marginBottom: spacing.sm,
-  },
-  balanceBadge: {
-    flexDirection: "row",
+  balancesSection: {
+    marginTop: spacing.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: borderRadius.round,
-    alignItems: "center",
-    gap: spacing.xs,
-  },
-  badgeText: {
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  summaryStats: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    width: "100%",
-    gap: spacing.sm,
   },
   shareSection: {
     margin: spacing.md,
@@ -599,8 +492,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: "600",
-    paddingStart: spacing.lg,
-    paddingEnd: spacing.lg,
     marginBottom: spacing.md,
   },
   footerStats: {

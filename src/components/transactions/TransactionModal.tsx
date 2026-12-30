@@ -1,11 +1,10 @@
+import { Currency, currencies } from "@/config/i18n";
 import { borderRadius, colors, spacing, typography } from "@/constants/theme";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { parseAmount } from "@/utils/formatters";
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
-  Alert,
   Modal,
   Platform,
   ScrollView,
@@ -17,6 +16,7 @@ import {
   View,
 } from "react-native";
 import { Button } from "../common/Button";
+import { CurrencySelector } from "../common/CurrencySelector";
 
 interface TransactionModalProps {
   visible: boolean;
@@ -24,6 +24,7 @@ interface TransactionModalProps {
   onSubmit: (
     amount: number,
     type: "debt" | "payment",
+    currency: Currency,
     description?: string,
   ) => Promise<void>;
   customerName?: string;
@@ -36,32 +37,43 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   customerName,
 }) => {
   const { t, isRTL } = useLanguage();
-  const { getCurrencyConfig } = useCurrency();
-  const labelDirection = {
-    direction: isRTL ? "rtl" : "ltr",
-    textAlign: Platform.OS === "web" && isRTL ? "right" : "left",
-    writingDirection: isRTL ? "rtl" : "ltr",
-  } as const;
+  const { currency: defaultCurrency } = useCurrency();
   const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState<Currency>(defaultCurrency);
   const [type, setType] = useState<"debt" | "payment">("debt");
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const currencySymbol = getCurrencyConfig().symbol;
+  const currencySymbol = currencies[currency].symbol;
+
+  const resetForm = () => {
+    setAmount("");
+    setDescription("");
+    setType("debt");
+    setCurrency(defaultCurrency);
+  };
+
+  const handleCurrencyChange = (cur: Currency) => {
+    setCurrency(cur);
+    setAmount(""); // reset amount when currency changes to avoid confusion
+  };
 
   const handleSubmit = async () => {
-    const amountValue = parseAmount(amount);
+    const amountValue = parseFloat(amount);
     if (isNaN(amountValue) || amountValue <= 0) {
-      Alert.alert(t("error"), t("enter_valid_amount"));
+      // Show error
       return;
     }
 
     setLoading(true);
     try {
-      await onSubmit(amountValue, type, description.trim() || undefined);
-      setAmount("");
-      setDescription("");
-      setType("debt");
+      await onSubmit(
+        amountValue,
+        type,
+        currency,
+        description.trim() || undefined,
+      );
+      resetForm();
       onClose();
     } catch (error) {
       console.error("Error submitting transaction:", error);
@@ -71,9 +83,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   const handleClose = () => {
-    setAmount("");
-    setDescription("");
-    setType("debt");
+    resetForm();
     onClose();
   };
 
@@ -94,10 +104,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       <TouchableWithoutFeedback onPress={handleClose}>
         <View style={styles.overlay}>
           <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
-            {/* <KeyboardAvoidingView
-              behavior={Platform.OS === "ios" ? "padding" : "height"}
-              style={styles.keyboardAvoidingView}
-            > */}
             <View style={styles.modalContainer}>
               <ScrollView
                 contentContainerStyle={styles.scrollContent}
@@ -106,7 +112,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               >
                 {/* Header */}
                 <View style={styles.header}>
-                  <Text style={[styles.title, labelDirection]}>
+                  <Text style={styles.title}>
                     {customerName
                       ? t("add_transaction_for") + ` ${customerName}`
                       : t("add_transaction")}
@@ -119,9 +125,18 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   </TouchableOpacity>
                 </View>
 
+                {/* Currency Selector — above amount so symbol is always correct */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>{t("currency")}</Text>
+                  <CurrencySelector
+                    value={currency}
+                    onChange={handleCurrencyChange}
+                  />
+                </View>
+
                 {/* Amount Input */}
                 <View style={styles.inputGroup}>
-                  <Text style={[styles.label, labelDirection]}>{t("amount")}</Text>
+                  <Text style={styles.label}>{t("amount")}</Text>
                   <View style={styles.amountWrapper}>
                     <TextInput
                       style={styles.amountInput}
@@ -139,7 +154,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
                 {/* Description Input */}
                 <View style={styles.inputGroup}>
-                  <Text style={[styles.label, labelDirection]}>{t("description")}</Text>
+                  <Text style={styles.label}>{t("description")}</Text>
                   <View style={styles.descriptionWrapper}>
                     <TextInput
                       style={[
@@ -177,7 +192,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
                 {/* Transaction Type */}
                 <View style={styles.inputGroup}>
-                  <Text style={[styles.label, labelDirection]}>{t("transaction_type")}</Text>
+                  <Text style={styles.label}>{t("transaction_type")}</Text>
                   <View style={styles.typeContainer}>
                     <TouchableOpacity
                       style={[
@@ -260,7 +275,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </View>
               </ScrollView>
             </View>
-            {/* </KeyboardAvoidingView> */}
           </TouchableWithoutFeedback>
         </View>
       </TouchableWithoutFeedback>
@@ -273,10 +287,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.5)",
     justifyContent: "center",
-    alignItems: "center",
-  },
-  keyboardAvoidingView: {
-    width: "100%",
     alignItems: "center",
   },
   modalContainer: {
