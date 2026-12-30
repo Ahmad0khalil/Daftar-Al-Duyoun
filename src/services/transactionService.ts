@@ -11,11 +11,11 @@ export const addTransaction = async (
 ) => {
   let customerId: number;
 
-  await db.withExclusiveTransactionAsync(async () => {
+  await db.withExclusiveTransactionAsync(async (txn) => {
     const now = Math.floor(Date.now() / 1000);
 
     // 1. Check if the customer exists
-    let customer = await db.getFirstAsync<{ id: number }>(
+    let customer = await txn.getFirstAsync<{ id: number }>(
       "SELECT id FROM customers WHERE name = ?",
       [name],
     );
@@ -23,24 +23,24 @@ export const addTransaction = async (
     if (customer) {
       customerId = customer.id;
       // Update the last updated time
-      await db.runAsync("UPDATE customers SET updated_at = ? WHERE id = ?", [
+      await txn.runAsync("UPDATE customers SET updated_at = ? WHERE id = ?", [
         now,
         customerId,
       ]);
     } else {
       // 2. Insert new customer
-      await db.runAsync(
+      await txn.runAsync(
         "INSERT INTO customers (name, created_at, updated_at, is_synced) VALUES (?, ?, ?, 0)",
         [name, now, now],
       );
-      const row = await db.getFirstAsync<{ id: number }>(
+      const row = await txn.getFirstAsync<{ id: number }>(
         "SELECT last_insert_rowid() as id",
       );
       customerId = row!.id;
     }
 
     // 3. Add the transaction
-    await db.runAsync(
+    await txn.runAsync(
       "INSERT INTO transactions (customer_id, type, amount, currency, description, created_at, updated_at, is_synced) VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
       [customerId, type, amount, currency, description || null, now, now],
     );

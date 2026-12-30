@@ -14,6 +14,7 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import { useToast } from "@/context/ToastContext";
 import { addTransaction } from "@/services/transactionService";
+import { parseAmount } from "@/utils/money";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
@@ -86,8 +87,8 @@ export default function AddTransactionScreen() {
       return false;
     }
 
-    const amountValue = parseFloat(amount);
-    if (isNaN(amountValue) || amountValue <= 0) {
+    const amountValue = parseAmount(amount);
+    if (amountValue === null) {
       Alert.alert(t("error"), t("enter_valid_amount"));
       return false;
     }
@@ -108,7 +109,7 @@ export default function AddTransactionScreen() {
   const handleSave = async () => {
     if (!validateForm()) return;
 
-    const amountValue = parseFloat(amount);
+    const amountValue = parseAmount(amount)!;
     setLoading(true);
 
     try {

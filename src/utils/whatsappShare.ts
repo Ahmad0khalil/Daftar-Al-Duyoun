@@ -90,7 +90,11 @@ export const formatLedgerForWhatsApp = (
       const { net } = totalsByCurrency[currency];
 
       const status =
-        net > 0 ? t(language, "pending") : t(language, "credit_balance");
+        net > 0
+          ? t(language, "pending")
+          : net < 0
+            ? t(language, "credit_balance")
+            : t(language, "balanced");
 
       lines.push(
         `${currency.toUpperCase()}: ${formatNumber(net)} ${symbolFor(

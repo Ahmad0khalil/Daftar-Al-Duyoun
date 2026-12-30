@@ -2,9 +2,11 @@ import { Currency, currencies } from "@/config/i18n";
 import { borderRadius, colors, spacing, typography } from "@/constants/theme";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { parseAmount } from "@/utils/money";
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
+  Alert,
   Modal,
   Platform,
   ScrollView,
@@ -59,9 +61,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   const handleSubmit = async () => {
-    const amountValue = parseFloat(amount);
-    if (isNaN(amountValue) || amountValue <= 0) {
-      // Show error
+    const amountValue = parseAmount(amount);
+    if (amountValue === null || amountValue > 999999999) {
+      Alert.alert(
+        t("error"),
+        t(amountValue === null ? "enter_valid_amount" : "amount_too_large"),
+      );
       return;
     }
 

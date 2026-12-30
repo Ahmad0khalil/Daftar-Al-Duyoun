@@ -1,3 +1,4 @@
+import { roundMoney } from "@/utils/money";
 import { SQLiteDatabase } from "expo-sqlite";
 
 export interface CurrencyTotals {
@@ -50,7 +51,7 @@ export const getDashboardSummary = async (
       totals_by_currency[row.currency] = {
         debts: row.total_debts,
         payments: row.total_payments,
-        net: row.total_debts - row.total_payments,
+        net: roundMoney(row.total_debts - row.total_payments),
       };
       active_currencies.push(row.currency);
     }

@@ -20,7 +20,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -40,9 +40,6 @@ export default function LedgerScreen() {
   const { width: screenWidth } = useWindowDimensions();
 
   const [customers, setCustomers] = useState<CustomerSummary[]>([]);
-  const [filteredCustomers, setFilteredCustomers] = useState<CustomerSummary[]>(
-    [],
-  );
   const [refreshing, setRefreshing] = useState(false);
   const [listKey, setListKey] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -51,37 +48,18 @@ export default function LedgerScreen() {
     "all" | "debtor" | "creditor" | "balanced"
   >("all");
 
-  const loadLedgerData = async () => {
-    try {
-      const data = await getLedgerData(db);
-      setCustomers(data);
-      applyFilters(data, searchQuery, selectedFilter);
-
-      // force remount of FlatList items
-      setListKey((prev) => prev + 1);
-    } catch (error) {
-      console.error("Error loading ledger data:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const applyFilters = (
-    data: CustomerSummary[],
-    query: string,
-    filter: string,
-  ) => {
-    let filtered = [...data];
+  const filteredCustomers = useMemo(() => {
+    let filtered = [...customers];
 
     // Apply search filter
-    if (query.trim()) {
+    if (searchQuery.trim()) {
       filtered = filtered.filter((customer) =>
-        customer.name.toLowerCase().includes(query.toLowerCase()),
+        customer.name.toLowerCase().includes(searchQuery.toLowerCase()),
       );
     }
 
     // Apply balance filter
-    switch (filter) {
+    switch (selectedFilter) {
       case "debtor":
         filtered = filtered.filter((c) =>
           isCustomerDebtor(c.totals_by_currency, c.active_currencies),
@@ -101,7 +79,21 @@ export default function LedgerScreen() {
         break;
     }
 
-    setFilteredCustomers(filtered);
+    return filtered;
+  }, [customers, searchQuery, selectedFilter]);
+
+  const loadLedgerData = async () => {
+    try {
+      const data = await getLedgerData(db);
+      setCustomers(data);
+
+      // force remount of FlatList items
+      setListKey((prev) => prev + 1);
+    } catch (error) {
+      console.error("Error loading ledger data:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useFocusEffect(
@@ -118,12 +110,10 @@ export default function LedgerScreen() {
 
   const handleSearch = (text: string) => {
     setSearchQuery(text);
-    applyFilters(customers, text, selectedFilter);
   };
 
   const handleFilter = (filter: "all" | "debtor" | "creditor" | "balanced") => {
     setSelectedFilter(filter);
-    applyFilters(customers, searchQuery, filter);
   };
 
   const handleDeleteCustomer = (customerId: number, customerName: string) => {

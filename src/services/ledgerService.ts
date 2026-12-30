@@ -1,4 +1,5 @@
 import { CurrencyTotals } from "@/services/dashboardService";
+import { roundMoney } from "@/utils/money";
 import { SQLiteDatabase } from "expo-sqlite";
 
 export type CustomerBalances = {
@@ -47,7 +48,7 @@ const buildCustomerBalances = (
     totals_by_currency[row.currency] = {
       debts: row.total_debts,
       payments: row.total_payments,
-      net: row.total_debts - row.total_payments,
+      net: roundMoney(row.total_debts - row.total_payments),
     };
     active_currencies.push(row.currency);
   }
@@ -200,11 +201,11 @@ export const deleteCustomer = async (
   customerId: number,
 ) => {
   try {
-    await db.withExclusiveTransactionAsync(async () => {
-      await db.runAsync("DELETE FROM transactions WHERE customer_id = ?", [
+    await db.withExclusiveTransactionAsync(async (txn) => {
+      await txn.runAsync("DELETE FROM transactions WHERE customer_id = ?", [
         customerId,
       ]);
-      await db.runAsync("DELETE FROM customers WHERE id = ?", [customerId]);
+      await txn.runAsync("DELETE FROM customers WHERE id = ?", [customerId]);
     });
     return { success: true };
   } catch (error) {
